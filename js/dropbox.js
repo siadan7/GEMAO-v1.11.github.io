@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const APP_KEY = 'z70yuvo0105k3cb';
-  const DEFAULT_REDIRECT = 'https://siadan7.github.io/GEMAO-v1.10.ES.github.io/';
+  const DEFAULT_REDIRECT = 'https://siadan7.github.io/GEMAO-v1.11.github.io/';
   const TOKEN_KEY = 'gemao_dropbox_refresh_token_v1';
   const PENDING_KEY = 'gemao_dropbox_pkce_pending_v1';
   // Claves antiguas (se leen como respaldo si había una conexión a mitad al actualizar).
