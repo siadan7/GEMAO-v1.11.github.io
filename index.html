@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEMAO7 · Gestión de Mantenimiento por Ordenador</title>
+<meta name="description" content="GEMAO 1.11: gestión de mantenimiento con sincronización Dropbox de GEMAO_mantenimiento.txt y GEMAO_documentos entre PC, tablet y móvil Android. Conserva importaciones CSV/TXT, planificación, agua, temperaturas, informes y copias.">
+<meta name="theme-color" content="#DCEFFC">
+<meta name="application-name" content="GEMAO">
+<meta name="apple-mobile-web-app-title" content="GEMAO">
+<meta property="og:title" content="GEMAO · Gestión de Mantenimiento por Ordenador">
+<meta property="og:description" content="Gestor de mantenimiento industrial con HTML, CSS y JavaScript separados, base de datos TXT y carpeta documental conectada.">
+<script src="js/inicio.js"></script>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23DCEFFC'/%3E%3Ccircle cx='32' cy='32' r='15' fill='none' stroke='%23EE873E' stroke-width='7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css">
+
+
+
+
+
+
+
+
+
+
+
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M15 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M6.1 6.1A8 8 0 0 1 19.8 10M4.2 14a8 8 0 0 0 13.7 3.9"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.61.63 1.09 1.27 1.18H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51.82z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></symbol>
+  <symbol id="i-calendar-check" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="17" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M9 16l2 2 4-4"/></symbol>
+  <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-euro" viewBox="0 0 24 24"><path d="M15.5 6.5a6 6 0 1 0 0 11"/><path d="M6 10.8h7M6 14.2h7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="m19 6-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 1 0-1.1-8.87A7 7 0 1 0 6 18.7"/><path d="M17.5 19H7"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-droplet" viewBox="0 0 24 24"><path d="M12 2C9.2 6 5 10.4 5 15a7 7 0 0 0 14 0c0-4.6-4.2-9-7-13Z"/><path d="M8 15a4 4 0 0 0 4 4"/></symbol>
+  <symbol id="i-thermometer" viewBox="0 0 24 24"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 8v9M17 5h3M17 9h2"/><circle cx="11" cy="18" r="1.3"/></symbol>
+  <symbol id="i-snowflake" viewBox="0 0 24 24"><path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M3.6 10.6 7.7 9.5 6.6 5.4M17.4 18.6l-1.1-4.1 4.1-1.1M3.6 13.4l4.1 1.1-1.1 4.1M17.4 5.4l-1.1 4.1 4.1 1.1"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+  <symbol id="i-hardhat" viewBox="0 0 24 24"><path d="M2 18a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1z"/><path d="M10 10V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5"/><path d="M4 15v-3a6 6 0 0 1 6-6M20 15v-3a6 6 0 0 0-6-6"/></symbol>
+  <symbol id="i-sign" viewBox="0 0 24 24"><path d="M3 17c3.5 0 4-9 7-9s1.5 9 4.5 9 2-5 4.5-5 1 5 4 5"/><path d="M3 21h18"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0-9-9"/><path d="M3 12a9 9 0 0 1 18 0"/><path d="m12 12 4-4"/><circle cx="12" cy="12" r="1.5"/></symbol>
+  <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15v4M17 17h4"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M22 3H2l8 9.46V19l4 2v-8.54z"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-8.5 8.5a2.12 2.12 0 1 1-3-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2.47 2.47H14a2.25 2.25 0 0 1 0 4.5"/></symbol>
+  <symbol id="i-briefcase" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20v.01M20 20v.01M17 20h.01M20 17h.01"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m21 8-9-5-9 5v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10M3 15h18"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 15v-4h1.5a1.5 1.5 0 0 1 0 3H9M14 15v-4h2M14 13h1.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 14 3-4 3 3 5-7"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#dashboard" data-view="dashboard" aria-label="GEMAO · Gestión de Mantenimiento por Ordenador">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><path d="M15 9.5a4 4 0 1 0 0 5h-3"/></svg></div>
+      <div>
+              <div class="brand-name">GEMAO7</div>
+        <div class="brand-sub" id="brandPlant">Gestión de mantenimiento</div>
+      </div>
+    </a>
+    <div class="side-scroll">
+      <div class="nav-label" data-i18n="nav.operation">Operación</div>
+      <nav class="nav" aria-label="Operación">
+        <button class="nav-item active" data-view="dashboard"><svg class="ic"><use href="#i-grid"></use></svg><span data-i18n="nav.dashboard">Panel</span></button>
+        <button class="nav-item" data-view="parts"><svg class="ic"><use href="#i-file"></use></svg><span data-i18n="nav.parts">Partes de trabajo</span><span class="nav-badge" id="navPartsCount">0</span></button>
+        <button class="nav-item" data-view="machines"><svg class="ic"><use href="#i-cog"></use></svg><span data-i18n="nav.machines">Maquinaria</span><span class="nav-badge" id="navMachinesCount">0</span></button>
+        <button class="nav-item" data-view="scheduled"><svg class="ic"><use href="#i-calendar-check"></use></svg><span data-i18n="nav.scheduled">Mantenimiento programado</span><span class="nav-badge" id="navScheduledCount">0</span></button>
+        <button class="nav-item" data-view="calendar"><svg class="ic"><use href="#i-calendar"></use></svg><span data-i18n="nav.calendar">Calendario</span></button>
+        <button class="nav-item" data-view="kpis"><svg class="ic"><use href="#i-activity"></use></svg><span data-i18n="nav.kpis">Indicadores</span><span class="nav-dot" id="navKpiDot"></span></button>
+        <button class="nav-item" data-view="inventory"><svg class="ic"><use href="#i-box"></use></svg><span data-i18n="nav.inventory">Inventario</span><span class="nav-badge" id="navSparesCount">0</span><span class="nav-dot" id="navStockDot" style="display:none;background:#F0A08F;box-shadow:0 0 0 3px rgba(240,160,143,.12)"></span></button>
+        <button type="button" class="nav-item" data-view="suppliers"><svg class="ic"><use href="#i-briefcase"></use></svg><span data-i18n="nav.suppliers">Proveedores</span><span class="nav-badge" id="navSuppliersCount">0</span></button>
+        <button type="button" class="nav-item" data-view="purchases"><svg class="ic"><use href="#i-box"></use></svg><span data-i18n="nav.purchases">Entradas de compras</span><span class="nav-badge" id="navPurchasesCount">0</span></button>
+        <button class="nav-item" data-view="water"><svg class="ic"><use href="#i-droplet"></use></svg><span data-i18n="nav.water">Control del agua</span><span class="nav-badge" id="navWaterCount" title="Controles pendientes e incidencias abiertas">0</span></button>
+        <button class="nav-item" data-view="cold"><svg class="ic"><use href="#i-thermometer"></use></svg><span data-i18n="nav.cold">Cámaras y neveras</span><span class="nav-badge" id="navColdCount" title="Equipos activos de frío">0</span></button>
+        <button class="nav-item" data-view="documents"><svg class="ic"><use href="#i-folder"></use></svg><span data-i18n="nav.documents">Documentación</span><span class="nav-badge" id="navDocsCount">0</span></button>
+        <button class="nav-item" data-view="operators"><svg class="ic"><use href="#i-users"></use></svg><span data-i18n="nav.operators">Operarios</span><span class="nav-badge" id="navOperatorsCount">0</span></button>
+      </nav>
+      <div class="nav-label" data-i18n="nav.system">Sistema</div>
+      <nav class="nav" aria-label="Sistema">
+        <button class="nav-item" data-view="imports"><svg class="ic"><use href="#i-upload"></use></svg><span data-i18n="nav.imports">Importación externa</span></button>
+        <button class="nav-item" data-view="database"><svg class="ic"><use href="#i-database"></use></svg><span data-i18n="nav.database">Base de datos TXT</span><span class="nav-dot" id="navDbDot"></span></button>
+        <button class="nav-item" id="helpBtn"><svg class="ic"><use href="#i-help"></use></svg><span data-i18n="nav.help">Ayuda y funcionamiento</span></button>
+        <button class="nav-item" data-install-app><svg class="ic"><use href="#i-download"></use></svg><span data-i18n="nav.install">Instalar aplicación</span><span class="nav-dot" id="pwaNavDot" style="display:none"></span></button>
+      </nav>
+      <div class="side-tip">
+        <div class="tip-ic"><svg class="ic"><use href="#i-folder"></use></svg></div>
+        <div><strong data-i18n="side.tipTitle">Autoguardado local + Dropbox</strong><span data-i18n="side.tipText">Gestiona la sincronización, las copias TXT y las restauraciones desde «Base de datos TXT».</span></div>
+      </div>
+      <button type="button" class="nav-item" data-help-center style="margin-top:8px;border:1px dashed rgba(201,244,91,.24);background:rgba(201,244,91,.05);color:#D7E4D9;justify-content:center;font-size:10.4px;padding:7px 9px"><svg class="ic"><use href="#i-help"></use></svg><span data-i18n="nav.downloadManual">Ayuda y funcionamiento</span></button>
+    </div>
+    <div class="side-foot">
+      <button class="db-card" data-view="database" title="Abrir base de datos TXT">
+        <div class="db-card-top"><span class="sync-dot" id="dbDot"></span><span id="dbStatusLabel">Base de datos local</span><svg class="ic"><use href="#i-chevron-down"></use></svg></div>
+        <div class="db-file" id="dbFileName">GEMAO_mantenimiento.txt</div>
+        <div class="db-meta" id="dbFileMeta">Cargando registros…</div>
+        <div class="db-progress"><span id="dbProgress" style="width:100%"></span></div>
+      </button>
+      <div class="user-chip">
+        <span class="avatar" id="userAvatar" style="--av:#2F6F5B;--size:29px">OP</span>
+        <div style="min-width:0">
+          <div class="u-name" id="userName">Operario</div>
+          <div class="u-role" id="userRole">Mantenimiento industrial</div>
+        </div>
+        <button class="u-settings" id="profileBtn" aria-label="Editar perfil del operario" title="Editar perfil"><svg class="ic"><use href="#i-settings"></use></svg></button>
+      </div>
+    </div>
+  </aside>
+  <div class="side-backdrop" id="sideBackdrop"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile menu-btn" id="menuBtn" aria-label="Abrir menú"><svg class="ic"><use href="#i-menu"></use></svg></button>
+      <div class="crumbs"><span>Operación</span><svg class="ic"><use href="#i-chevron-down" style="transform:rotate(-90deg)"></use></svg><strong id="crumbLabel">Panel</strong></div>
+      <div class="topbar-right">
+        <div class="global-search">
+          <svg class="ic"><use href="#i-search"></use></svg>
+          <input id="globalSearch" type="search" placeholder="3 caracteres: parte, máquina o código…" data-i18n-placeholder="top.search" aria-label="Búsqueda global" autocomplete="off">
+          <kbd>/</kbd>
+        </div>
+        <button class="sync-pill" data-view="database" title="Estado de guardado" id="syncPill">
+          <span class="sync-dot" id="syncDot"></span><span id="syncText">Guardado local</span>
+        </button>
+        <button class="btn btn-ghost" id="installTopBtn" data-install-app style="display:none;height:32px;font-size:10.6px" title="Instalar GEMAO como aplicación"><svg class="ic"><use href="#i-download"></use></svg>Instalar</button>
+        <div class="lang-select" id="langSelectWrap">
+          <svg class="ic" aria-hidden="true"><use href="#i-globe"></use></svg>
+          <select id="langSelect" aria-label="Idioma de la aplicación" title="Idioma / Idioma / Language">
+            <option value="es">ES · Español</option>
+            <option value="ca">CA · Català</option>
+            <option value="en">EN · English</option>
+          </select>
+        </div>
+        <button class="icon-btn" id="themeToggle" title="Cambiar a modo oscuro" aria-label="Cambiar tema"><svg class="ic"><use href="#i-moon"></use></svg></button>
+        <button class="btn btn-lime" data-new-part><svg class="ic"><use href="#i-plus"></use></svg><span data-i18n="top.newPart">Nuevo parte</span></button>
+      </div>
+    </header>
+    <main class="content">
+      <section class="startup-links startup-compact" id="startupLinks" aria-labelledby="startupLinksTitle" hidden>
+        <div class="sc-main">
+          <span class="sc-ic"><svg class="ic"><use href="#i-cloud"></use></svg></span>
+          <div class="sc-copy">
+            <strong id="startupLinksTitle">Tus datos se guardan en este navegador</strong>
+            <p id="startupDropboxInfo">Conecta Dropbox para sincronizar el TXT y los documentos entre PC y Android.</p>
+          </div>
+        </div>
+        <div class="sc-actions">
+          <button type="button" class="btn btn-lime btn-xs" id="startupDropboxBtn">Conectar Dropbox</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="startupTxtBtn">Vincular TXT del PC</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-view="database">Copias y restauración</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="startupLater" title="Ocultar este aviso en esta sesión">Ahora no</button>
+        </div>
+      </section>
+      <section class="view active" id="view-dashboard">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow"><span class="live-dot"></span><span id="todayLabel">Hoy</span></div>
+            <h1 class="page-title" id="greetingTitle">Buenos días<span class="accent">.</span></h1>
+            <p class="page-sub" id="dashSub">Controla el mantenimiento de tu maquinaria, firma los partes y revisa lo que toca esta semana.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" data-view="calendar"><svg class="ic"><use href="#i-calendar"></use></svg>Calendario</button>
+            <button class="btn btn-ghost" data-report title="Informe mensual imprimible"><svg class="ic"><use href="#i-chart"></use></svg>Informe</button>
+            <button class="btn btn-lime" data-new-part><svg class="ic"><use href="#i-plus"></use></svg>Nuevo parte</button>
+          </div>
+        </div>
+        <div id="scheduledDashboard"></div>
+        <div id="waterDashboard"></div>
+        <div id="coldDashboard"></div>
+        <div id="onboarding"></div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="dash-grid">
+          <div class="dash-col">
+            <div class="card chart-card">
+              <div class="card-head">
+                <div><div class="card-title">Ritmo de mantenimiento</div><div class="card-sub">Actividad de los últimos 7 días</div></div>
+                <div class="seg" role="group" aria-label="Métrica del gráfico">
+                  <button type="button" data-chart-metric="count" class="active">Partes</button>
+                  <button type="button" data-chart-metric="cost">Coste</button>
+                </div>
+              </div>
+              <div class="card-body" id="activityBody" style="padding-top:10px"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div><div class="card-title">Últimos partes</div><div class="card-sub">Intervenciones registradas recientemente</div></div>
+                <button class="card-link" data-view="parts">Ver todos <svg class="ic"><use href="#i-arrow-right"></use></svg></button>
+              </div>
+              <div class="card-body" style="padding:11px 0 0">
+                <div class="table-wrap">
+                  <table class="data" style="min-width:470px">
+                    <thead><tr><th>Parte</th><th>Máquina</th><th>Estado</th><th>Firma</th><th style="text-align:right">Coste</th></tr></thead>
+                    <tbody id="recentPartsBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="dash-col right">
+            <div class="card">
+              <div class="card-head">
+                <div><div class="card-title">Salud de la maquinaria</div><div class="card-sub">Estado actual del parque</div></div>
+                <button class="icon-btn" data-view="machines" title="Abrir maquinaria" aria-label="Abrir maquinaria"><svg class="ic"><use href="#i-arrow-up-right"></use></svg></button>
+              </div>
+              <div class="card-body" id="machineHealthBody" style="padding-top:10px"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div><div class="card-title">Próximas revisiones</div><div class="card-sub">Mantenimientos programados por fecha</div></div>
+                <button class="card-link" data-view="calendar">Calendario <svg class="ic"><use href="#i-arrow-right"></use></svg></button>
+              </div>
+              <div class="card-body" id="upcomingBody" style="padding-top:11px"></div>
+            </div>
+            <div class="alert-card" id="alertsCard"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-parts">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Partes de trabajo</div>
+            <h1 class="page-title">Partes de trabajo<span class="accent">.</span></h1>
+            <p class="page-sub"><span id="partsHeroCount">0</span> partes registrados. Filtra por año, operario, máquina, estado o firma y consulta cada intervención.</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="Vista de partes" id="layoutToggle">
+              <button type="button" data-layout="table" class="active">Lista</button>
+              <button type="button" data-layout="board">Tablero</button>
+            </div>
+            <button class="btn btn-ghost" data-csv="parts" title="Exportar solo partes a CSV para Excel (no es la copia TXT completa)"><svg class="ic"><use href="#i-table"></use></svg>CSV (Excel)</button>
+            <button class="btn btn-ghost" type="button" data-im="open" data-kind="parts" title="Importar partes desde una tabla CSV/Excel de otra aplicación (para copias completas usa Base de datos TXT)"><svg class="ic"><use href="#i-upload"></use></svg>Importar tabla</button>
+            <button class="btn btn-lime" data-new-part><svg class="ic"><use href="#i-plus"></use></svg>Nuevo parte</button>
+          </div>
+        </div>
+        <div class="stats-strip" id="partsMiniStats"></div>
+        <div class="card parts-card">
+          <div class="toolbar parts-filter-panel">
+            <div class="parts-filter-search field"><label for="partsSearch">Buscar partes</label><div class="search-box">
+              <svg class="ic"><use href="#i-search"></use></svg>
+              <input type="search" id="partsSearch" placeholder="3 caracteres: parte, equipo, operario o proveedor…" aria-label="Buscar partes" autocomplete="off">
+            </div></div>
+            <div class="parts-filter-state"><span class="parts-filter-label" id="partsStateLabel">Estado</span><div class="filter-row" id="statusFilters" role="group" aria-labelledby="partsStateLabel"></div></div>
+            <div class="parts-filter-grid">
+              <div class="field parts-filter-field"><label>Operario</label><select class="select-sm" id="operatorFilter" aria-label="Filtrar por operario"><option value="Todos">Todos los operarios</option></select></div>
+              <div class="field parts-filter-field"><label>Máquina</label><select class="select-sm" id="machineFilter" aria-label="Filtrar por máquina"></select></div>
+              <div class="field parts-filter-field"><label for="partsYearFilter">Año del parte</label><select class="select-sm" id="partsYearFilter" aria-describedby="partsYearHint"><option value="Todos">Todos los años</option></select><span class="parts-filter-hint" id="partsYearHint">Según la fecha del parte.</span></div>
+              <div class="field parts-filter-field"><label for="typeFilter">Tipo de trabajo</label><select class="select-sm" id="typeFilter" aria-label="Filtrar por tipo"></select></div>
+              <div class="field parts-filter-field"><label for="sortSelect">Ordenar por</label><select class="select-sm" id="sortSelect" aria-label="Ordenar partes">
+                <option value="date-desc">Más recientes</option><option value="date-asc">Más antiguos</option><option value="cost-desc">Mayor coste</option><option value="cost-asc">Menor coste</option><option value="priority">Prioridad</option><option value="status">Estado</option>
+              </select></div>
+            </div>
+            <div class="parts-filter-actions"><button type="button" class="pill" id="unsignedToggle" title="Mostrar solo partes sin firma" aria-pressed="false"><svg class="ic" style="width:14px;height:14px"><use href="#i-sign"></use></svg>Solo sin firma</button><button class="btn btn-ghost btn-xs" id="clearFilters" type="button">Limpiar filtros</button></div>
+          </div>
+          <div class="fs-list-status" id="fsPartsStatus" role="status" aria-live="polite"></div>
+          <div class="active-filters" id="activeFilters" hidden></div>
+          <div id="partsTableView">
+            <div class="table-wrap">
+              <table class="data parts">
+                <thead><tr><th>Parte / intervención</th><th>Máquina</th><th>Fecha</th><th>Estado</th><th>Firma</th><th style="text-align:right">Horas</th><th style="text-align:right">Coste</th><th style="width:118px"></th></tr></thead>
+                <tbody id="partsTbody"></tbody>
+              </table>
+            </div>
+            <div id="partsEmpty" hidden></div>
+            <div class="parts-foot" id="partsFooter"></div>
+          </div>
+          <div id="partsBoard" class="board-wrap" hidden>
+            <div class="kanban" id="kanban"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-machines">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Maquinaria</div>
+            <h1 class="page-title">Maquinaria<span class="accent">.</span></h1>
+            <p class="page-sub">El parque al día: equipos principales y sus componentes, con estado, criticidad, horómetro y próxima revisión. Los componentes agrupan sus propios partes, recambios y planes.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" data-report><svg class="ic"><use href="#i-chart"></use></svg>Informe mensual</button>
+            <button class="btn btn-ghost" data-new-part><svg class="ic"><use href="#i-plus"></use></svg>Registrar intervención</button>
+            <button type="button" class="btn btn-ghost" data-im="open" data-kind="machines" title="Importar equipos desde una tabla CSV/Excel de otra aplicación (para copias completas usa Base de datos TXT)"><svg class="ic"><use href="#i-upload"></use></svg>Importar tabla</button>
+            <button class="btn btn-lime" id="newMachineBtn"><svg class="ic"><use href="#i-plus"></use></svg>Añadir máquina</button>
+          </div>
+        </div>
+        <div id="hoursBanner"></div>
+        <div class="stats-strip" id="machinesMiniStats"></div>
+        <div class="card">
+          <div class="machines-toolbar ga-filter-panel"><div class="ga-filter-search"><label for="machineSearch">Buscar máquinas</label><div class="search-box">
+<svg class="ic"><use href="#i-search"></use></svg>
+<input aria-label="Buscar máquinas" autocomplete="off" id="machineSearch" placeholder="3 caracteres: nombre, código, marca o ubicación…" type="search"/>
+</div></div><div class="ga-filter-group"><span class="ga-filter-label" id="machineStateFiltersLabel">Estado de la máquina</span><div aria-label="Filtrar por estado" aria-labelledby="machineStateFiltersLabel" class="filter-row" id="machineStateFilters" role="group"></div></div></div>
+          <div id="machinesGrid" class="machines-grid"></div>
+          <div id="machinesEmpty" hidden></div>
+          <div class="parts-foot" id="machinesFooter"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-scheduled" aria-labelledby="pmTitle">
+        <div class="view-head"><div><div class="eyebrow"><svg class="ic"><use href="#i-calendar-check"></use></svg>Mantenimiento <span style="opacity:.4">/</span> Periodicidades</div><h1 class="page-title" id="pmTitle">Mantenimiento programado<span class="accent">.</span></h1><p class="page-sub">Planes por equipo, calendario de próximas actuaciones y registro de los trabajos realizados.</p></div><div class="head-actions"><button class="btn btn-ghost" type="button" data-view="calendar"><svg class="ic"><use href="#i-calendar"></use></svg>Ver calendario</button><button class="btn btn-ghost" type="button" data-pm="day"><svg class="ic"><use href="#i-printer"></use></svg>Hoja del día</button><button class="btn btn-ghost" type="button" data-pm="report"><svg class="ic"><use href="#i-printer"></use></svg>Informe por equipo</button><button class="btn btn-lime" type="button" data-pm="plan"><svg class="ic"><use href="#i-plus"></use></svg>Nuevo plan periódico</button></div></div>
+        <div id="pmStorageNotice" aria-live="polite"></div>
+        <div class="pm-hero"><div class="pm-hero-copy"><span class="pm-overline">PLANIFICAR · REALIZAR · REGISTRAR</span><h2>Cada equipo tiene su propio ritmo.</h2><p>Define las tareas y su periodicidad. Consulta las fechas en el calendario y deja constancia de cada actuación en el resumen por equipo y periodo.</p><div class="pm-frequency-tags"><span>Semanal</span><span>Mensual</span><span>Bimestral · 2 meses</span><span>Y otras frecuencias</span></div></div><div class="pm-hero-calendar" aria-hidden="true"><div>PLAN DE MANTENIMIENTO</div><div class="pm-mini-days"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span><i>1</i><i>2</i><i class="selected">3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i class="selected">10</i><i>11</i><i>12</i><i>13</i><i>14</i></div></div></div>
+        <div class="kpi-grid" id="pmKpis"></div><div id="pmNotices"></div>
+        <div class="pm-tabs-row"><div class="wa-tabs pm-tabs" role="tablist" aria-label="Mantenimiento programado"><button type="button" id="pm-tab-plans" role="tab" aria-selected="true" aria-controls="pmPanel" data-pm="tab" data-pm-tab="plans" class="active">Planes por equipo</button><button type="button" id="pm-tab-agenda" role="tab" aria-selected="false" aria-controls="pmPanel" data-pm="tab" data-pm-tab="agenda">Agenda del periodo</button><button type="button" id="pm-tab-records" role="tab" aria-selected="false" aria-controls="pmPanel" data-pm="tab" data-pm-tab="records">Trabajos realizados</button></div><div class="pm-tools"><button class="btn btn-ghost btn-xs" type="button" data-pm="overdue"><svg class="ic"><use href="#i-alert"></use></svg>Ver atrasados</button><button class="btn btn-ghost btn-xs" type="button" data-pm="csv"><svg class="ic"><use href="#i-table"></use></svg>CSV</button><button class="btn btn-ghost btn-xs" type="button" data-im="open" data-kind="plans" title="Importar planes desde CSV o TXT"><svg class="ic"><use href="#i-upload"></use></svg>Importar tabla</button><button class="btn btn-dark btn-xs" type="button" data-pm="report"><svg class="ic"><use href="#i-printer"></use></svg>Resumen / PDF</button></div></div>
+        <div class="card pm-filters ga-date-filters"><div><label for="pmTargetFilter">Equipo / máquina</label><select class="select" id="pmTargetFilter"><option value="all">Todos los equipos</option></select></div><div><label for="pmFreqFilter">Tipo / periodicidad</label><select class="select" id="pmFreqFilter"><option value="all">Todas las periodicidades</option></select></div><div><label for="pmFrom">Desde</label><input class="input" id="pmFrom" type="date"></div><div><label for="pmTo">Hasta</label><input class="input" id="pmTo" type="date"></div><div><label for="pmQuery">Buscar tarea o responsable</label><input class="input" id="pmQuery" type="search" placeholder="Plan, equipo, tarea…"></div><div id="pmStatusWrap"><label for="pmStatusFilter">Estado de agenda</label><select class="select" id="pmStatusFilter"><option value="all">Todos</option><option value="pending">Pendientes</option><option value="overdue">Vencidos</option><option value="done">Realizados</option><option value="issue">Con incidencia</option></select></div><div class="pm-filter-foot"><label class="wa-check"><input type="checkbox" id="pmHistory">Mostrar planes pausados / registros anulados</label><button type="button" class="link-btn muted" data-pm="clear">Restablecer filtros</button><span>Las fechas filtran la agenda y los realizados. El informe permite definir su propio alcance.</span></div></div>
+        <div id="pmPanel" role="tabpanel" aria-labelledby="pm-tab-plans" tabindex="0"></div><div class="wa-footnote"><svg class="ic"><use href="#i-info"></use></svg><p>Las previsiones no equivalen a trabajos realizados ni crean partes automáticamente. Un mes es un mes natural: no se convierte en 30 días. «Bimestral» significa cada dos meses. Registrar una actuación no da por realizadas otras fechas pendientes. Conserva el TXT general para respaldar planes e histórico.</p></div>
+      </section>
+
+      <section class="view" id="view-calendar">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Calendario</div>
+            <h1 class="page-title">Calendario de mantenimientos<span class="accent">.</span></h1>
+            <p class="page-sub">Planes periódicos por equipo, partes de trabajo y revisiones simples. Toca un día para registrar el mantenimiento realizado.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" type="button" data-view="scheduled"><svg class="ic"><use href="#i-calendar-check"></use></svg>Planes por equipo</button>
+            <button class="btn btn-ghost" type="button" data-pm="day-sheet"><svg class="ic"><use href="#i-printer"></use></svg>Hoja del día</button>
+            <button class="btn btn-ghost" type="button" data-pm="report"><svg class="ic"><use href="#i-printer"></use></svg>Resumen / PDF</button>
+            <button class="btn btn-lime" id="calScheduleBtn"><svg class="ic"><use href="#i-plus"></use></svg>Plan periódico</button>
+            <button class="btn btn-ghost" data-new-part><svg class="ic"><use href="#i-plus"></use></svg>Nuevo parte</button>
+          </div>
+        </div>
+        <div class="pm-cal-filterbar ga-calendar-filter"><div><label for="calTargetFilter">Equipo / máquina</label><select class="select" id="calTargetFilter"><option value="all">Todos los equipos</option></select></div><div><label for="calFreqFilter">Tipo / periodicidad</label><select class="select" id="calFreqFilter"><option value="all">Todas las periodicidades</option></select></div><span>Azul: previsión periódica · Verde: realizada · Rojo: vencida. Sábados y domingos se trasladan al lunes siguiente; no se ajustan festivos. Las ejecuciones de otra fecha se distinguen de su previsión.</span></div>
+        <div id="pmCalendarNotices"></div>
+        <div class="cal-layout">
+          <div class="card cal-card">
+            <div class="cal-toolbar">
+              <div class="cal-nav">
+                <button type="button" id="calPrev" aria-label="Mes anterior" title="Mes anterior"><svg class="ic"><use href="#i-chevron-left"></use></svg></button>
+                <button type="button" id="calNext" aria-label="Mes siguiente" title="Mes siguiente"><svg class="ic"><use href="#i-chevron-right"></use></svg></button>
+              </div>
+              <div class="cal-label" id="calLabel">—<span id="calYear"></span></div>
+              <button type="button" class="btn btn-ghost btn-xs" id="calToday">Hoy</button>
+              <div class="cal-legend">
+                <span><i class="dot" style="background:#DFA33F"></i>Pendiente</span>
+                <span><i class="dot" style="background:#A2C53B"></i>En curso</span>
+                <span><i class="dot" style="background:#2F8F6B"></i>Finalizado</span>
+                <span><i class="dot" style="background:#8267C0"></i>Revisión simple</span><span><i class="dot" style="background:#3d89c3"></i>Plan periódico</span>
+              </div>
+            </div>
+            <div class="cal-weekdays"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
+            <div class="cal-grid" id="calendarDays"></div>
+          </div>
+          <div class="cal-side">
+            <div class="card">
+              <div class="card-head">
+                <div><div class="card-title">Resumen del mes</div><div class="card-sub" id="calMonthSub">—</div></div>
+                <span class="chip chip-signed" id="calMonthChip"><i></i>—</span>
+              </div>
+              <div class="card-body" style="padding-top:9px">
+                <div class="cal-month-stats" id="calMonthStats"></div>
+                <div class="cal-note"><svg class="ic"><use href="#i-info"></use></svg><div>Toca un día para registrar realizaciones. «Programadas» y «Realizadas previstas» se cuentan por fecha prevista; «Ejecuciones reales», por fecha real. No sumes ambas perspectivas.</div></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div><div class="card-title">Próximos mantenimientos</div><div class="card-sub">Primera pendiente de cada plan y revisiones simples</div></div>
+                <button class="card-link" data-view="scheduled">Planes <svg class="ic"><use href="#i-arrow-right"></use></svg></button>
+              </div>
+              <div class="card-body" id="upcomingMaintenance" style="padding-top:11px"></div><div style="padding:0 19px 16px"><button class="link-btn muted" type="button" data-pm="simple">Programar revisión simple (antigua)</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="view-inventory">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Repuestos</div>
+            <h1 class="page-title">Inventario<span class="accent">.</span></h1>
+            <p class="page-sub">Repuestos y consumibles con stock mínimo. Avisos automáticos al llegar al mínimo o agotarse, y descuento de existencias al usarlos en un parte.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-ghost" data-im="open" data-kind="spares" title="Importar repuestos desde una tabla CSV/Excel de otra aplicación (para copias completas usa Base de datos TXT)"><svg class="ic"><use href="#i-upload"></use></svg>Importar tabla</button>
+            <button type="button" class="btn btn-ghost" data-pu-new><svg class="ic"><use href="#i-box"></use></svg>Entrada de compras</button>
+            <button class="btn btn-ghost" id="newSupplierBtn" title="Gestionar proveedores"><svg class="ic"><use href="#i-briefcase"></use></svg>Proveedores</button>
+            <button class="btn btn-ghost" data-csv="spares" title="Exportar solo inventario a CSV para Excel (no es la copia TXT completa)"><svg class="ic"><use href="#i-table"></use></svg>CSV (Excel)</button>
+            <button class="btn btn-ghost" data-report><svg class="ic"><use href="#i-chart"></use></svg>Informe mensual</button>
+            <button class="btn btn-lime" id="newSpareBtn"><svg class="ic"><use href="#i-plus"></use></svg>Nuevo repuesto</button>
+          </div>
+        </div>
+        <div class="stats-strip" id="sparesMiniStats"></div>
+        <div id="lowStockBanner"></div>
+        <div class="card">
+          <div class="machines-toolbar ga-filter-panel"><div class="ga-filter-search"><label for="invSpareSearch">Buscar repuestos</label><div class="search-box">
+<svg class="ic"><use href="#i-search"></use></svg>
+<input aria-label="Buscar repuestos" autocomplete="off" id="invSpareSearch" placeholder="3 caracteres: repuesto, código, proveedor o NIF…" type="search"/>
+</div></div><div class="ga-filter-group"><span class="ga-filter-label" id="invSpareFiltersLabel">Estado del stock</span><div aria-label="Filtrar por stock" aria-labelledby="invSpareFiltersLabel" class="filter-row" id="invSpareFilters" role="group"></div></div><div class="ga-filter-grid" style="--ga-columns:2"><div class="field ga-filter-field"><label>Proveedor</label><select aria-label="Filtrar por proveedor" class="select-sm" id="invSupplierFilter" title="Filtrar por proveedor"><option value="Todos">Todos los proveedores</option></select></div><div class="field ga-filter-field"><label for="invMachineFilter">Máquina</label><select aria-label="Filtrar por máquina" class="select-sm" id="invMachineFilter" title="Filtrar por máquina"><option value="Todos">Todas las máquinas</option></select></div></div><div class="ga-filter-actions"><button class="filter-clear" id="invClearFilters" type="button">Limpiar filtros</button></div></div>
+          <div class="fs-list-status" id="fsInventoryStatus" role="status" aria-live="polite"></div>
+          <div class="table-wrap">
+            <table class="data inv-table" style="min-width:990px">
+              <thead><tr><th>Repuesto</th><th>Proveedor</th><th>Ubicación</th><th>Máquinas</th><th style="text-align:center">Stock</th><th style="text-align:center">Mínimo</th><th style="text-align:right">Precio</th><th style="text-align:right">Valor</th><th style="width:128px"></th></tr></thead>
+              <tbody id="spareTbody"></tbody>
+            </table>
+          </div>
+          <div id="sparesEmpty" hidden></div>
+          <div class="parts-foot" id="sparesFooter"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-documents">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Documentación</div>
+            <h1 class="page-title">Documentación<span class="accent">.</span></h1>
+            <p class="page-sub">Manuales, planos, certificados y fotos por máquina, proveedor, recambio o en Documentos varios. Arrástralos, previsualízalos en el navegador y descárgalos para abrirlos con la aplicación de tu PC.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="connectFolderBtn" type="button" title="Conectar una carpeta real del PC"><svg class="ic"><use href="#i-folder"></use></svg><span id="connectFolderLabel">Conectar carpeta</span></button>
+            <button class="btn btn-ghost" id="chooseOtherFolderBtn" type="button" hidden>Elegir otra carpeta</button>
+            <button class="btn btn-ghost" type="button" data-cloud-sync id="docCloudSyncBtn" title="Comprobar cambios y sincronizar con Dropbox"><svg class="ic"><use href="#i-refresh"></use></svg>Sincronizar</button>
+            <button class="btn btn-ghost" type="button" data-cloud-download-all id="docDownloadAllBtn" title="Descargar todos los documentos de Dropbox a este dispositivo para usarlos sin conexión" hidden><svg class="ic"><use href="#i-download"></use></svg>Descargar todo</button>
+            <button class="btn btn-lime" id="openDocUpload"><svg class="ic"><use href="#i-upload"></use></svg>Subir archivos</button>
+          </div>
+        </div>
+        <div class="stats-strip" id="docsMiniStats"></div>
+        <div class="card" style="margin-bottom:14px">
+          <div class="doc-drop" id="docDrop">
+            <span class="doc-drop-icon"><svg class="ic"><use href="#i-upload"></use></svg></span>
+            <div>
+              <strong>Arrastra aquí imágenes, PDF, Word, Excel o cualquier documento</strong>
+              <p>Se guardan en este navegador y, con Dropbox conectado, en <code>GEMAO_documentos</code> en la nube (también en la carpeta del PC si la conectas). En móvil y tablet se descargan de Dropbox al abrirlos. <button type="button" class="link-btn" id="docDropBtn">Elegir archivos</button></p>
+            </div>
+            <span class="doc-folder-pill" id="docFolderPill"><i class="dot" style="background:#98A29A"></i>Sin carpeta conectada</span>
+          </div>
+          <div class="machines-toolbar ga-filter-panel" style="border-top:1px solid var(--line)"><div class="ga-filter-search"><label for="docSearch">Buscar documentos</label><div class="search-box"><svg class="ic"><use href="#i-search"></use></svg><input aria-label="Buscar documentación" autocomplete="off" id="docSearch" placeholder="3 caracteres: documento, máquina, proveedor o nota…" type="search"/></div></div><div class="ga-filter-group"><span class="ga-filter-label" id="docCategoryFiltersLabel">Categoría del documento</span><div aria-label="Filtrar por categoría" aria-labelledby="docCategoryFiltersLabel" class="filter-row" id="docCategoryFilters" role="group"></div></div><div class="ga-filter-grid" style="--ga-columns:4"><div class="field ga-filter-field"><label for="docScopeFilter">Grupo de documentos</label><select class="select-sm" id="docScopeFilter" aria-label="Filtrar por grupo de documentos"><option value="all">Todos los documentos</option><option value="general">Documentos varios</option><option value="linked">Vinculados a fichas</option></select></div><div class="field ga-filter-field"><label for="docMachineFilter">Máquina</label><select aria-label="Filtrar por máquina" class="select-sm" id="docMachineFilter"><option value="Todos">Todas las máquinas</option></select></div><div class="field ga-filter-field"><label for="docSupplierFilter">Proveedor</label><select aria-label="Filtrar por proveedor" class="select-sm" id="docSupplierFilter"><option value="Todos">Todos los proveedores</option></select></div><div class="field ga-filter-field"><label for="docSpareFilter">Recambio</label><select aria-label="Filtrar por recambio" class="select-sm" id="docSpareFilter"><option value="Todos">Todos los recambios</option></select></div></div><div class="ga-filter-actions"><button class="filter-clear" id="docPrintBtn" type="button">Imprimir índice</button></div></div>
+        </div>
+        <div class="doc-grid" id="docGrid"></div>
+        <div id="docsEmpty" hidden></div>
+      </section>
+
+      <section class="view" id="view-kpis">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Indicadores</div>
+            <h1 class="page-title">Indicadores MTBF / MTTR<span class="accent">.</span></h1>
+            <p class="page-sub">Fiabilidad y mantenibilidad del parque: tiempo medio entre fallos, tiempo medio de reparación y disponibilidad por máquina.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="kpiCsvBtn"><svg class="ic"><use href="#i-table"></use></svg>CSV</button>
+            <button class="btn btn-ghost" data-report><svg class="ic"><use href="#i-chart"></use></svg>Informe mensual</button>
+            <button class="btn btn-lime" data-new-part data-preset-type="Correctivo"><svg class="ic"><use href="#i-plus"></use></svg>Registrar avería</button>
+          </div>
+        </div>
+        <div class="kpi-hero" id="kpiHero"></div>
+        <div class="kpi-note"><svg class="ic"><use href="#i-info"></use></svg><div><strong>Cómo se calcula.</strong> Se consideran averías los partes de tipo <strong>Correctivo</strong>. MTBF = horas de funcionamiento estimadas / nº de averías. MTTR = suma de horas de reparación / nº de averías. Disponibilidad = MTBF / (MTBF + MTTR). Las horas de funcionamiento se toman del horómetro; si la máquina no lo tiene, se estiman 8 h por día desde su primer parte.</div></div>
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Detalle por máquina</div><div class="card-sub">Valores ordenados por disponibilidad</div></div>
+            <select class="select-sm" id="kpiSort" aria-label="Ordenar indicadores" style="max-width:170px"><option value="avail-asc">Peor disponibilidad</option><option value="avail-desc">Mejor disponibilidad</option><option value="mtbf-asc">Menor MTBF</option><option value="mttr-desc">Mayor MTTR</option><option value="cost-desc">Mayor coste</option></select>
+          </div>
+          <div class="table-wrap">
+            <table class="data kpi-table">
+              <thead><tr><th>Máquina</th><th style="text-align:right">Averías</th><th style="text-align:right">Horas rep.</th><th style="text-align:right">MTBF</th><th style="text-align:right">MTTR</th><th style="min-width:120px">Disponibilidad</th><th style="text-align:right">Coste</th><th style="width:70px"></th></tr></thead>
+              <tbody id="kpiTbody"></tbody>
+            </table>
+          </div>
+          <div id="kpiEmpty" hidden></div>
+          <div class="parts-foot" id="kpiFooter"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-purchases" aria-labelledby="puTitle">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Recepción de material</div>
+            <h1 class="page-title" id="puTitle"><span data-i18n="nav.purchases">Entradas de compras</span><span class="accent">.</span></h1>
+            <p class="page-sub">Recibe artículos de tus proveedores, incorpora recambios nuevos y conserva cantidades, precios y movimientos. El inventario solo aumenta al confirmar la entrada.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-ghost" data-view="suppliers"><svg class="ic"><use href="#i-briefcase"></use></svg>Proveedores</button>
+            <button type="button" class="btn btn-lime" data-pu-new><svg class="ic"><use href="#i-plus"></use></svg>Nueva entrada</button>
+          </div>
+        </div>
+        <div class="stats-strip" id="puStats"></div>
+        <div class="card pu-card">
+          <div class="machines-toolbar pu-toolbar ga-filter-panel"><div class="ga-filter-search"><label for="puSearch">Buscar entradas de compras</label><div class="search-box"><svg class="ic"><use href="#i-search"></use></svg><input aria-label="Buscar entradas de compras" autocomplete="off" id="puSearch" maxlength="500" placeholder="3 caracteres: entrada, albarán, proveedor o artículo…" type="search"/></div></div><div class="ga-filter-grid" style="--ga-columns:2"><div class="field ga-filter-field"><label>Proveedor</label><select aria-label="Filtrar compras por proveedor" class="select-sm" data-fs-kind="suppliers" data-fs-label="Filtrar compras por proveedor" id="puSupplierFilter"><option value="Todos">Todos los proveedores</option></select></div><div class="field ga-filter-field"><label for="puStatusFilter">Estado de la entrada</label><select aria-label="Filtrar entradas por estado" class="select-sm" id="puStatusFilter"><option value="all">Todos los estados</option><option value="posted">Registradas</option><option value="cancelled">Anuladas</option></select></div></div><div class="ga-filter-actions"><button class="filter-clear" data-pu-clear="" type="button">Limpiar filtros</button></div></div>
+          <div id="puSearchStatus" class="fs-list-status" role="status" aria-live="polite"></div>
+          <div class="table-wrap"><table class="data pu-table"><thead><tr><th>Entrada / documento</th><th>Recepción</th><th>Proveedor</th><th class="pu-right">Líneas</th><th class="pu-right">Importe neto</th><th>Estado</th><th></th></tr></thead><tbody id="puRows"></tbody></table></div>
+          <div id="puEmpty" hidden></div>
+          <div class="parts-foot" id="puFooter"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-suppliers" aria-labelledby="spvTitle">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Catálogos</div>
+            <h1 class="page-title" id="spvTitle"><span data-i18n="nav.suppliers">Proveedores</span><span class="accent">.</span></h1>
+            <p class="page-sub">Una ficha de empresa para proveedores, fabricantes y empresas externas. Consulta contactos, web, operarios y repuestos vinculados, también sin referencias.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-ghost" data-im="open" data-kind="suppliers" title="Importar proveedores desde una tabla CSV/Excel de otra aplicación (para copias completas usa Base de datos TXT)"><svg class="ic"><use href="#i-upload"></use></svg>Importar tabla</button>
+            <button type="button" class="btn btn-lime" data-fs-new-supplier><svg class="ic"><use href="#i-plus"></use></svg>Nuevo proveedor</button>
+          </div>
+        </div>
+        <div class="stats-strip" id="spvStats"></div>
+        <div class="card spv-card">
+          <div class="machines-toolbar spv-toolbar ga-filter-panel"><div class="ga-filter-search"><label for="spvSearch">Buscar proveedores</label><div class="search-box"><svg class="ic"><use href="#i-search"></use></svg><input aria-label="Buscar proveedores" autocomplete="off" id="spvSearch" maxlength="500" placeholder="3 caracteres: nombre, código, NIF o contacto…" type="search"/></div></div><div class="ga-filter-actions"><span aria-live="polite" class="spv-count" id="spvCount"></span><button class="filter-clear" data-spv-clear="" type="button">Limpiar filtros</button></div></div>
+          <div id="spvStatus" class="fs-list-status" role="status" aria-live="polite"></div>
+          <div id="spvRows" class="spv-rows"></div>
+          <div class="parts-foot spv-foot" id="spvFooter"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-operators">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Operación <span style="opacity:.4">/</span> Operarios</div>
+            <h1 class="page-title">Operarios<span class="accent">.</span></h1>
+            <p class="page-sub">Tu perfil como operario principal y los <strong style="color:var(--ink)">operarios externos</strong> o colaboradores que también firman partes.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" data-profile><svg class="ic"><use href="#i-hardhat"></use></svg>Mi perfil</button>
+            <button class="btn btn-lime" data-new-operator><svg class="ic"><use href="#i-plus"></use></svg>Nuevo operario</button>
+          </div>
+        </div>
+        <div class="stats-strip" id="operatorsMiniStats"></div>
+        <div class="card">
+          <div class="machines-toolbar ga-filter-panel"><div class="ga-filter-search"><label for="operatorSearch">Buscar operarios</label><div class="search-box"><svg class="ic"><use href="#i-search"></use></svg><input aria-label="Buscar operarios" autocomplete="off" id="operatorSearch" placeholder="3 caracteres: nombre, empresa, email o rol…" type="search"/></div></div><div class="ga-filter-group"><span class="ga-filter-label" id="operatorTypeFiltersLabel">Tipo de operario</span><div aria-label="Filtrar por tipo" aria-labelledby="operatorTypeFiltersLabel" class="filter-row" id="operatorTypeFilters" role="group"></div></div></div>
+          <div class="fs-list-status" id="fsOperatorsStatus" role="status" aria-live="polite"></div>
+          <div class="table-wrap">
+            <table class="data op-table">
+              <thead><tr><th>Operario</th><th>Tipo</th><th>Empresa / rol</th><th style="text-align:right">Partes</th><th style="text-align:right">Horas</th><th>Última actividad</th><th style="width:100px"></th></tr></thead>
+              <tbody id="operatorsTbody"></tbody>
+            </table>
+          </div>
+          <div id="operatorsEmpty" hidden></div>
+          <div class="parts-foot" id="operatorsFooter"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-cold" aria-labelledby="coldTitle">
+        <div class="view-head">
+          <div><div class="eyebrow"><svg class="ic" style="width:14px;height:14px"><use href="#i-thermometer"></use></svg>Cadena de frío <span style="opacity:.4">/</span> Control por equipo</div><h1 class="page-title" id="coldTitle">Cámaras y neveras<span class="accent">.</span></h1><p class="page-sub">Lecturas de temperatura, imágenes de gráficas e informes por cámara, nevera o máquina asociada.</p></div>
+          <div class="head-actions"><button class="btn btn-ghost" type="button" data-ct="equipment"><svg class="ic"><use href="#i-plus"></use></svg>Nuevo equipo</button><button class="btn btn-ghost" type="button" data-ct="upload"><svg class="ic"><use href="#i-image"></use></svg>Cargar gráficas</button><button class="btn btn-lime" type="button" data-ct="reading"><svg class="ic"><use href="#i-thermometer"></use></svg>Registrar lectura</button></div>
+        </div>
+        <div class="ct-hero"><div class="ct-hero-symbol" aria-hidden="true"><svg class="ic"><use href="#i-snowflake"></use></svg></div><div class="ct-hero-copy"><span class="ct-overline">TEMPERATURAS · EVIDENCIAS · TRAZABILIDAD</span><h2>Los datos y su gráfica, en el mismo informe.</h2><p>Vincula cada imagen al equipo y al periodo que representa. Conserva las lecturas y las gráficas originales, listas para imprimir.</p><div class="ct-hero-pills"><span>Rangos por equipo</span><span>PNG · JPG · WEBP</span><span>Informe con imágenes</span></div></div><button class="btn btn-lime" data-ct="report" type="button"><svg class="ic"><use href="#i-printer"></use></svg>Preparar informe</button></div>
+        <div class="kpi-grid" id="coldKpis"></div>
+        <div id="coldNotices"></div>
+        <div class="ct-tabs-row"><div class="wa-tabs ct-tabs" role="tablist" aria-label="Control de temperaturas"><button type="button" role="tab" aria-selected="true" id="ct-tab-equipment" aria-controls="coldPanel" class="active" data-ct="tab" data-ct-tab="equipment">Equipos</button><button type="button" role="tab" aria-selected="false" id="ct-tab-readings" aria-controls="coldPanel" data-ct="tab" data-ct-tab="readings">Lecturas</button><button type="button" role="tab" aria-selected="false" id="ct-tab-graphs" aria-controls="coldPanel" data-ct="tab" data-ct-tab="graphs">Gráficas cargadas</button></div><div class="ct-tools"><button class="btn btn-ghost btn-xs" data-ct="backup" type="button"><svg class="ic"><use href="#i-save"></use></svg>Copia con imágenes</button><button class="btn btn-ghost btn-xs" data-ct="csv" type="button"><svg class="ic"><use href="#i-download"></use></svg>CSV lecturas</button><button class="btn btn-dark btn-xs" data-ct="report" type="button"><svg class="ic"><use href="#i-printer"></use></svg>Informe / PDF</button></div></div>
+        <div class="card ct-filters ga-date-filters" id="coldFilters"><div><label for="coldMachineFilter">Máquina asociada</label><select class="select" id="coldMachineFilter"><option value="all">Todas / sin asociar</option></select></div><div><label for="coldEquipmentFilter">Cámara / nevera / equipo</label><select class="select" id="coldEquipmentFilter"><option value="all">Todos los equipos</option></select></div><div><label for="coldFrom">Desde</label><input class="input" type="date" id="coldFrom"></div><div><label for="coldTo">Hasta</label><input class="input" type="date" id="coldTo"></div><div><label for="coldQuery">Buscar</label><input class="input" type="search" id="coldQuery" placeholder="Equipo, operario, título…"></div><div id="coldStatusWrap"><label for="coldStatusFilter">Lecturas</label><select class="select" id="coldStatusFilter"><option value="all">Todas</option><option value="ok">Dentro de rango</option><option value="outside">Fuera de rango</option><option value="none">Sin límites</option></select></div><div class="ct-filter-foot"><label class="wa-check"><input type="checkbox" id="coldHistory">Incluir rectificadas / gráficas archivadas</label><button class="link-btn muted" data-ct="clear" type="button">Limpiar filtros</button><span>Periodo aplicado a lecturas y gráficas. El informe permite elegir su alcance.</span></div></div>
+        <div id="coldPanel" role="tabpanel" aria-labelledby="ct-tab-equipment" tabindex="0"></div>
+        <div class="wa-footnote"><svg class="ic"><use href="#i-info"></use></svg><p>Registro manual, sin lectura automática de sondas ni alarmas externas. Define los rangos según el producto y tu procedimiento; no se toman del RD 3/2023 de agua. Las imágenes cargadas no se convierten automáticamente en datos de temperatura. Para trasladarlas a otro equipo usa «Copia con imágenes»; el TXT guarda solo su índice.</p></div>
+      </section>
+
+      <section class="view" id="view-water" aria-labelledby="waterTitle">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow"><svg class="ic" style="width:14px;height:14px"><use href="#i-droplet"></use></svg>Agua de consumo <span style="opacity:.4">/</span> Instalación industrial</div>
+            <h1 class="page-title" id="waterTitle">Control del agua<span class="accent">.</span></h1>
+            <p class="page-sub">Mediciones, analíticas y seguimiento documental. Referencias del RD 3/2023 para instalaciones interiores; frecuencias según tu plan.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-ghost" data-wa="config"><svg class="ic"><use href="#i-settings"></use></svg>Configurar plan</button>
+            <button type="button" class="btn btn-lime" data-wa="record"><svg class="ic"><use href="#i-plus"></use></svg>Registrar control</button>
+          </div>
+        </div>
+        <div class="wa-hero">
+          <div class="wa-hero-icon"><svg class="ic"><use href="#i-droplet"></use></svg></div>
+          <div class="wa-hero-copy"><span class="wa-overline">TRAZABILIDAD DEL AGUA · RD 3/2023</span><h2>Del punto de muestreo al registro.</h2><p id="waterPlanSummary">Define los puntos y el plan de tu instalación para empezar.</p><div class="wa-hero-tags"><span>Sin frecuencias universales</span><span>Criterios históricos conservados</span><span>Datos incluidos en el TXT</span></div></div>
+          <div class="wa-rings" aria-hidden="true"><i></i><i></i><i></i><svg class="ic"><use href="#i-droplet"></use></svg></div>
+        </div>
+        <div class="kpi-grid wa-kpis" id="waterKpis"></div>
+        <div id="waterNotices"></div>
+        <div class="wa-tabs" role="tablist" aria-label="Secciones de control de agua">
+          <button type="button" role="tab" id="wa-tab-records" aria-controls="waterPanel" aria-selected="true" data-wa="tab" data-wa-tab="records" class="active">Registros</button>
+          <button type="button" role="tab" id="wa-tab-points" aria-controls="waterPanel" aria-selected="false" data-wa="tab" data-wa-tab="points">Puntos y planes</button>
+          <button type="button" role="tab" id="wa-tab-equipment" aria-controls="waterPanel" aria-selected="false" data-wa="tab" data-wa-tab="equipment">Equipos</button>
+          <button type="button" role="tab" id="wa-tab-incidents" aria-controls="waterPanel" aria-selected="false" data-wa="tab" data-wa-tab="incidents">Incidencias</button>
+          <button type="button" role="tab" id="wa-tab-rules" aria-controls="waterPanel" aria-selected="false" data-wa="tab" data-wa-tab="rules">Criterios y alcance</button>
+        </div>
+        <div class="card wa-filters ga-date-filters" id="waterFilters">
+          <div class="wa-filter-search"><label for="waterQuery">Buscar en registros</label><div class="search-box"><svg class="ic"><use href="#i-search"></use></svg><input id="waterQuery" type="search" placeholder="3 caracteres: punto, operario o boletín…"></div></div>
+          <div><label for="waterFrom">Desde</label><input class="input" type="date" id="waterFrom"></div>
+          <div><label for="waterTo">Hasta</label><input class="input" type="date" id="waterTo"></div>
+          <div><label for="waterPointFilter">Punto</label><select class="select" id="waterPointFilter"><option value="all">Todos los puntos</option></select></div>
+          <div><label for="waterTypeFilter">Tipo</label><select class="select" id="waterTypeFilter"><option value="all">Todos los tipos</option><option value="campo">Control de campo</option><option value="laboratorio">Analítica de laboratorio</option><option value="mantenimiento">Limpieza / mantenimiento</option></select></div>
+          <div><label for="waterStatusFilter">Resultado del registro</label><select class="select" id="waterStatusFilter"><option value="all">Todos los resultados</option><option value="within">Dentro de referencias</option><option value="review">Revisar desviación</option><option value="incomplete">Incompleto</option><option value="unknown">Sin valoración completa</option><option value="documented">Actuación registrada</option></select></div>
+          <div class="wa-filter-bottom"><label class="wa-check"><input type="checkbox" id="waterHistory">Incluir versiones rectificadas</label><button class="link-btn muted" type="button" data-wa="clear">Limpiar filtros</button><span class="wa-spacer"></span><button type="button" class="btn btn-ghost btn-xs" data-wa="csv"><svg class="ic"><use href="#i-download"></use></svg>CSV</button><button type="button" class="btn btn-ghost btn-xs" data-wa="print"><svg class="ic"><use href="#i-printer"></use></svg>Informe / PDF</button></div>
+        </div>
+        <div id="waterPanel" role="tabpanel" aria-labelledby="wa-tab-records" tabindex="0"></div>
+        <div class="wa-footnote"><svg class="ic"><use href="#i-info"></use></svg><p>Una medición dentro de referencias no declara el agua apta para el consumo ni acredita el cumplimiento íntegro del RD 3/2023. No hay envío automático a SINAC ni avisos externos. <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2023-628" target="_blank" rel="noopener noreferrer">[1] Consultar BOE</a></p></div>
+      </section>
+
+      <section class="view" id="view-imports" aria-labelledby="imTitle">
+        <div class="view-head"><div><div class="eyebrow"><svg class="ic"><use href="#i-upload"></use></svg>Datos <span style="opacity:.4">/</span> Migración de datos</div><h1 class="page-title" id="imTitle">Importación externa<span class="accent">.</span></h1><p class="page-sub">Trae tus equipos, proveedores, repuestos y el histórico de partes desde otra aplicación. Una sola base de datos, con una revisión antes de cada carga.</p></div><div class="head-actions"><button class="btn btn-ghost" type="button" data-view="database"><svg class="ic"><use href="#i-database"></use></svg>TXT general / restaurar</button><button class="btn btn-lime" type="button" data-download-db><svg class="ic"><use href="#i-download"></use></svg>Descargar copia TXT</button></div></div>
+        <div id="imStorageNotice"></div>
+        <div class="im-hero"><div><span class="im-overline">IMPORTAR SIN EMPEZAR DE CERO</span><h2>Tus datos, en su sitio.</h2><p>Selecciona un archivo, relaciona sus columnas y compara las filas. Conserva los códigos y vínculos de tus equipos, y trae también las órdenes de trabajo históricas sin tocar las firmas ni los adjuntos que no vengan en el archivo.</p><div class="im-hero-tags"><span>CSV / TXT / TSV</span><span>Acentos y ceros iniciales</span><span>Sin borrar por celdas vacías</span></div></div><div class="im-hero-flow" aria-hidden="true"><span><svg class="ic"><use href="#i-file"></use></svg>Archivo de origen</span><i>↓</i><span><svg class="ic"><use href="#i-search"></use></svg>Vista previa</span><i>↓</i><span class="im-hero-save"><svg class="ic"><use href="#i-database"></use></svg>Tu base GEMAO</span></div></div>
+        <div class="im-kind-grid" role="group" aria-label="Categoría de destino"><button type="button" class="im-kind active" data-im="kind" data-im-kind="machines" aria-pressed="true"><span class="im-kind-icon"><svg class="ic"><use href="#i-cog"></use></svg></span><span><strong>Equipos / maquinaria</strong><small>Código, modelo, serie y puesta en marcha</small></span><span class="im-kind-index">01</span></button><button type="button" class="im-kind" data-im="kind" data-im-kind="suppliers" aria-pressed="false"><span class="im-kind-icon"><svg class="ic"><use href="#i-briefcase"></use></svg></span><span><strong>Proveedores</strong><small>Datos fiscales, contacto y condiciones</small></span><span class="im-kind-index">02</span></button><button type="button" class="im-kind" data-im="kind" data-im-kind="spares" aria-pressed="false"><span class="im-kind-icon"><svg class="ic"><use href="#i-box"></use></svg></span><span><strong>Repuestos</strong><small>Catálogo, proveedor y existencias opcionales</small></span><span class="im-kind-index">03</span></button><button type="button" class="im-kind" data-im="kind" data-im-kind="parts" aria-pressed="false"><span class="im-kind-icon"><svg class="ic"><use href="#i-file"></use></svg></span><span><strong>Partes de trabajo</strong><small>Órdenes históricas: equipo, operario, horas y coste</small></span><span class="im-kind-index">04</span></button><button type="button" class="im-kind" data-im="kind" data-im-kind="plans" aria-pressed="false"><span class="im-kind-icon"><svg class="ic"><use href="#i-calendar-check"></use></svg></span><span><strong>Mantenimiento programado</strong><small>Planes por equipo, periodicidad y primera fecha</small></span><span class="im-kind-index">05</span></button></div>
+        <div id="imWorkspace"></div>
+        <section class="card im-history" id="imHistory" aria-label="Registro de importaciones"></section>
+        <div class="im-bottom-note"><svg class="ic"><use href="#i-shield"></use></svg><p><strong>El TXT general sigue siendo tu copia completa.</strong> Estos archivos incorporan solo la categoría elegida. Los catálogos no trasladan partes; la categoría Partes de trabajo importa únicamente los datos de la orden (sin firmas, repuestos consumidos, imágenes ni documentos adjuntos). No uses el archivo de origen como archivo TXT conectado de GEMAO. Para copias completas o restauraciones del TXT general ve a Base de datos TXT.</p></div>
+      </section>
+
+      <section class="view" id="view-database">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">Sistema <span style="opacity:.4">/</span> Datos y copias</div>
+            <h1 class="page-title">Base de datos TXT<span class="accent">.</span></h1>
+            <p class="page-sub">Todo se guarda automáticamente en este dispositivo. Aquí eliges si se guarda también en Dropbox o en un TXT del PC, y gestionas copias y restauraciones.</p>
+          </div>
+        </div>
+        <div class="pwa-card">
+          <span class="pwa-ic"><svg class="ic"><use href="#i-download"></use></svg></span>
+          <div class="pwa-main"><strong>GEMAO instalable (PWA)</strong><p>Ábrelo como una aplicación con su propio icono y ventana, también sin conexión. Los datos siguen en tu navegador y en tu archivo TXT.</p></div>
+          <span class="pwa-state" id="pwaState">Disponible</span>
+          <button type="button" class="btn btn-dark btn-xs" data-install-app><svg class="ic"><use href="#i-download"></use></svg>Instalar aplicación</button>
+        </div>
+        <div class="db-hero">
+          <div class="db-hero-icon"><svg class="ic"><use href="#i-database"></use></svg></div>
+          <div class="db-hero-main">
+            <div class="t">Estado de GEMAO_mantenimiento.txt</div>
+            <div class="f"><span id="dbHeroFileName">GEMAO_mantenimiento.txt</span><span class="db-status off" id="dbHeroStatus">Guardado en el navegador</span></div>
+            <div class="s" id="dbHeroSub">Tus cambios se guardan solos en este dispositivo.</div>
+          </div>
+          <div class="db-hero-actions">
+            <button class="btn btn-lime" type="button" id="heroConnectCloudBtn" data-cloud-panel hidden><svg class="ic"><use href="#i-cloud"></use></svg>Conectar Dropbox</button>
+            <button class="btn btn-ghost" type="button" id="cloudSyncBtn" data-cloud-panel hidden><svg class="ic"><use href="#i-cloud"></use></svg>Panel Dropbox</button>
+            <button class="btn btn-ghost" id="connectFileBtn" type="button"><svg class="ic"><use href="#i-folder"></use></svg><span id="connectFileLabel">Vincular TXT del PC</span></button>
+            <button class="btn btn-ghost" id="chooseOtherTxtBtn" type="button" hidden>Elegir otro TXT</button>
+            <button class="btn btn-ghost" type="button" id="heroDownloadTxtBtn" data-download-db hidden><svg class="ic"><use href="#i-download"></use></svg>Descargar copia TXT</button>
+            <button class="btn btn-lime" id="saveFileBtn" type="button" hidden><svg class="ic"><use href="#i-refresh"></use></svg><span id="saveFileLabel">Sincronizar ahora</span></button>
+          </div>
+        </div>
+        <div class="db-stats" id="dbStats"></div>
+        <div class="db-grid">
+          <div class="db-col">
+            <div class="card">
+              <div class="card-head">
+                <div><div class="card-title">Guardado, copias y restauración</div><div class="card-sub">Conexiones automáticas arriba · copias manuales debajo</div></div>
+                <span class="chip chip-signed"><span class="dot" style="background:currentColor"></span>Autoguardado</span>
+              </div>
+              <div class="card-body" style="padding:8px 0 0">
+                <div class="db-group-label">1 · Dónde se guarda automáticamente</div>
+                <div class="db-actions">
+                  <button type="button" class="db-action" id="cloudPanelAction"><span class="da-icon"><svg class="ic"><use href="#i-cloud"></use></svg></span><span class="da-main"><span class="da-t" id="cloudPanelTitle">Dropbox · nube (PC y Android)</span><span class="da-s" id="cloudPanelSub">Sincroniza el TXT y los documentos entre tus equipos.</span></span><svg class="ic da-arrow"><use href="#i-arrow-right"></use></svg></button>
+                  <button type="button" class="db-action" id="connectFileAction"><span class="da-icon"><svg class="ic"><use href="#i-folder"></use></svg></span><span class="da-main"><span class="da-t">Vincular TXT del PC (opcional)</span><span class="da-s" id="connectFileActionSub">Escribe cada cambio también en un archivo .txt de tu disco (Chrome o Edge en PC).</span></span><svg class="ic da-arrow"><use href="#i-arrow-right"></use></svg></button>
+                  <div class="db-unlink-row" id="unlinkTxtRow" hidden><span id="unlinkTxtInfo"></span><button type="button" class="btn btn-ghost btn-xs" id="unlinkTxtBtn">Desvincular TXT del PC</button></div>
+                </div>
+
+                <div class="db-group-label">2 · Copias puntuales (no cambian tu conexión)</div>
+                <div class="db-actions">
+                  <button type="button" class="db-action" data-download-db><span class="da-icon"><svg class="ic"><use href="#i-download"></use></svg></span><span class="da-main"><span class="da-t">Descargar copia TXT</span><span class="da-s">Descarga GEMAO_mantenimiento.txt con todos los datos y el índice (sin archivos adjuntos).</span></span><svg class="ic da-arrow"><use href="#i-download"></use></svg></button>
+                  <button type="button" class="db-action" id="importFileAction"><span class="da-icon"><svg class="ic"><use href="#i-upload"></use></svg></span><span class="da-main"><span class="da-t">Restaurar o combinar copia</span><span class="da-s">Abre un TXT completo o una copia completa .zip (selecciona todas sus partes juntas) o .json antigua. Se revisa antes de aplicar.</span></span><svg class="ic da-arrow"><use href="#i-arrow-right"></use></svg></button>
+                  <button type="button" class="db-action" data-bk="export"><span class="da-icon"><svg class="ic"><use href="#i-shield"></use></svg></span><span class="da-main"><span class="da-t">Copia portátil con adjuntos</span><span class="da-s">TXT + todos los adjuntos en un .zip estándar verificado, sin límite de 80 MB.</span></span><svg class="ic da-arrow"><use href="#i-arrow-right"></use></svg></button>
+                </div>
+
+                <div class="db-backup-wrap">
+                  <div class="db-backup-note" id="dbBackupNote"></div>
+                </div>
+
+                <details class="db-details">
+                  <summary><span>Más opciones</span><span class="db-details-hint">CSV/Excel · perfil</span></summary>
+                  <div class="db-actions">
+                    <button type="button" class="db-action" data-im="open"><span class="da-icon"><svg class="ic"><use href="#i-table"></use></svg></span><span class="da-main"><span class="da-t">Importar tablas CSV / Excel de otra aplicación</span><span class="da-s">Equipos, proveedores, repuestos, partes o planes por columnas. No es una copia completa de GEMAO.</span></span><svg class="ic da-arrow"><use href="#i-arrow-right"></use></svg></button>
+                    <button type="button" class="db-action" id="profileAction"><span class="da-icon"><svg class="ic"><use href="#i-users"></use></svg></span><span class="da-main"><span class="da-t">Datos del operario y de la planta</span><span class="da-s" id="dbProfileSummary">Configura tu nombre, la planta y el modo oscuro.</span></span><svg class="ic da-arrow"><use href="#i-arrow-right"></use></svg></button>
+                  </div>
+                </details>
+
+                <div class="danger-zone" style="border-top:1px solid var(--line)">
+                  <div><div class="dz-t">Vaciar toda la base de datos</div><div class="dz-s">Elimina los datos de este dispositivo. Descarga antes una copia TXT o portátil.</div></div>
+                  <button class="btn btn-danger btn-xs" id="wipeBtn" type="button">Vaciar todo</button>
+                </div>
+              </div>
+            </div>
+
+            <details class="card db-details-card">
+              <summary><strong>Estructura interna del archivo TXT</strong><span class="db-details-hint">Formato técnico UTF-8 · secciones y campos</span></summary>
+              <div class="db-details-body">
+                <ul class="schema-table" style="margin-top:11px">
+                <li class="schema-row"><span class="schema-name">[PERFIL]</span><span class="schema-fields">operario | puesto | empresa | planta | urlBase | email | telefono</span></li>
+                <li class="schema-row"><span class="schema-name">[IMPORT_CATALOGOS]</span><span class="schema-fields">id | fecha | categoria | archivo | datosJSON — registro de cargas y ajustes de existencias; sin archivo original</span></li>
+                <li class="schema-row"><span class="schema-name">[MAQUINAS]</span><span class="schema-fields">id | codigo | nombre | tipo | marca | modelo | serie | ubicacion | estado | criticidad | horometro | horometroRevision | intervaloHoras | intervaloDias | proximaRevision | notas | refExterna | fechaPuestaMarcha</span></li>
+                <li class="schema-row"><span class="schema-name">[PROVEEDORES]</span><span class="schema-fields">id | nombre | contacto | telefono | email | plazoDias | condiciones | notas | codigo | nif | direccion | refExterna</span></li>
+                <li class="schema-row"><span class="schema-name">[REPUESTOS]</span><span class="schema-fields">id | codigo | nombre | proveedorId | stock | minimo | ubicacion | maquinaId | precio | notas | refExterna | maquinaIds</span></li>
+                <li class="schema-row"><span class="schema-name">[MOVIMIENTOS]</span><span class="schema-fields">id | fecha | spareId | tipo | cantidad | stock | parteId | operario | nota</span></li>
+                <li class="schema-row"><span class="schema-name">[OPERARIOS]</span><span class="schema-fields">id | nombre | tipo | empresa | rol | email | telefono | color | notas — incluye operarios externos y la firma de cada parte</span></li>
+                <li class="schema-row"><span class="schema-name">[DOCUMENTOS]</span><span class="schema-fields">id | maquinaId | parteId | nombre | tipo | categoria | tamano | fecha | ruta | notas | proveedorId | repuestoId | maquinaIds | proveedorIds | repuestoIds — índice de archivos; el binario vive en el navegador o en la carpeta conectada</span></li>
+                <li class="schema-row"><span class="schema-name">[AGUA_*]</span><span class="schema-fields">CONFIG · PUNTOS · EQUIPOS · REGISTROS · INCIDENCIAS · EVENTOS — detalle completo en JSON escapado dentro de cada fila, con criterios históricos. Adjuntos: solo índice.</span></li>
+                <li class="schema-row"><span class="schema-name">CSV</span><span class="schema-fields">Partes e inventario exportables a CSV (Excel) con punto y coma, acentos y proveedor</span></li>
+                <li class="schema-row"><span class="schema-name">[PARTES]</span><span class="schema-fields">id | codigo | fecha | maquinaId | operarioId | tipo | estado | prioridad | horas | coste | moCoste | materialesCoste | horometro | repuestos | checklist | descripcion | materiales | observaciones | firma | firmante | firmadoEn | firmaResp | firmanteResp | firmadoRespEn | actualizado</span></li>
+              </ul>
+                <div class="db-note" style="margin:12px 0 0">
+                  <div><strong>La firma viaja dentro del TXT.</strong> Se guarda como trazos vectoriales compactos, no como imagen. Así puedes verla, imprimirla y restaurarla desde cualquier copia.</div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="db-col">
+            <div class="card db-preview-card">
+              <div class="db-preview-head">
+                <div class="dots"><i></i><i></i><i></i></div>
+                <span class="fn" id="dbPreviewFileName">GEMAO_mantenimiento.txt</span>
+              </div>
+              <pre class="db-preview" id="dbPreview" aria-label="Previsualización de la base de datos"></pre>
+              <div class="db-preview-foot"><span><i class="dot"></i><span id="dbPreviewMeta">0 líneas · 0 KB</span></span><span>solo lectura · se actualiza en vivo</span></div>
+            </div>
+
+            <details class="card db-details-card">
+              <summary><strong>Cómo viajan firmas, adjuntos y copias</strong><span class="db-details-hint">Resumen de funcionamiento</span></summary>
+              <div class="db-details-body" style="display:flex;flex-direction:column;gap:9px">
+                <div class="db-note sig"><div><strong>Firma digital dentro del TXT.</strong> Se dibuja en el parte con el dedo, el lápiz o el ratón y viaja dentro de cualquier copia TXT.</div></div>
+                <div class="db-note"><div><strong>El TXT guarda datos e índice, no adjuntos.</strong> Los manuales, planos y fotos viajan por Dropbox (<code>GEMAO_documentos/</code>), por la carpeta del PC o dentro de una copia completa <code>.zip</code> (sin límite de 80 MB; también restaura copias antiguas <code>.json</code>).</div></div>
+                <div class="db-note"><div><strong>Copia diaria automática.</strong> Con Dropbox conectado (o carpeta del PC) cada día se guarda <code>Backup/GEMAO_mantenimiento_AAAA-MM-DD.txt</code>.</div></div>
+                <div class="db-note"><div><strong>Plan por horas y calendario.</strong> Cada máquina guarda su intervalo y horómetro; los avisos de revisión aparecen en el panel, en Maquinaria y en el Calendario.</div></div>
+              </div>
+            </details>
+
+            <div class="card" style="background:linear-gradient(140deg,#19271F,#101A15);border-color:#1E2D24;color:#fff">
+              <div class="card-head" style="padding-bottom:0">
+                <div><div class="card-title" style="color:#fff">GEMAO7 <span style="color:var(--lime)">v1.11</span></div><div class="card-sub" style="color:rgba(255,255,255,.42)">Gestión de Mantenimiento por Ordenador · Local + Dropbox</div></div>
+                <span class="db-status" id="cloudVersionBadge" style="background:rgba(201,244,91,.12);border-color:rgba(201,244,91,.2);color:var(--lime)">LOCAL + NUBE</span>
+              </div>
+              <div class="card-body" style="padding-top:12px">
+                <div style="font-size:9.4px;color:rgba(255,255,255,.5);line-height:1.55">HTML, CSS y JavaScript nativos. Sin servidor propio ni telemetría. Tus datos se guardan en tu equipo y, si conectas Dropbox, en tu propia cuenta en la nube.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <footer style="margin-top:28px;padding-top:14px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:9.8px">
+        <span style="display:inline-flex;align-items:center;gap:6px"><strong style="font-size:10.5px;letter-spacing:.12em;color:var(--ink);font-weight:800">GEMAO7<span style="color:#9BC22E">.</span></strong><span style="opacity:.5">/</span> <span data-i18n="footer.tagline">Gestión de Mantenimiento por Ordenador</span></span>
+        <span style="display:inline-flex;align-items:center;gap:9px;flex-wrap:wrap">
+          <div class="lang-select mobile" style="height:28px">
+            <svg class="ic" style="width:12px;height:12px" aria-hidden="true"><use href="#i-globe"></use></svg>
+            <select id="langSelectMobile" aria-label="Idioma" style="font-size:10px"><option value="es">ES · Español</option><option value="ca">CA · Català</option><option value="en">EN · English</option></select>
+          </div>
+          <button class="link-btn" data-help-center style="font-size:9.8px;gap:4px"><svg class="ic" style="width:11px;height:11px"><use href="#i-help"></use></svg><span data-i18n="help.center">Ayuda y funcionamiento</span></button>
+          <span style="opacity:.4">·</span>
+          <button class="link-btn" data-view="database" style="font-size:9.8px;gap:4px"><svg class="ic" style="width:11px;height:11px"><use href="#i-database"></use></svg><span data-i18n="footer.db">Base de datos TXT</span></button>
+        </span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Detalle del parte"></aside>
+<div class="modal-layer" id="modalLayer" role="dialog" aria-modal="true" aria-hidden="true"></div>
+<div id="bootError" style="display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:300;max-width:min(560px,calc(100vw - 24px));background:#33211C;color:#F6E4DE;border:1px solid #5A3A31;border-radius:10px;padding:10px 13px;font-size:11.5px;line-height:1.5;box-shadow:0 16px 40px -20px rgba(0,0,0,.6)">
+  <strong style="display:block;margin-bottom:2px" data-i18n="error.boot">No se pudo iniciar una parte de la aplicación</strong>
+  <span data-error-msg style="color:#E8B9AB;font-family:ui-monospace,monospace;font-size:10px;word-break:break-word"></span>
+  <span style="display:block;margin-top:4px;color:#C9A79B" data-i18n="error.reload">Recarga la página. Si continúa, descarga una copia del TXT desde otro navegador.</span>
+</div>
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+<div class="print-area" id="printArea"></div>
+<input type="file" id="fileInput" accept=".txt,.json,.zip,text/plain,application/json,application/zip" multiple hidden>
+<noscript><div style="position:fixed;inset:0;z-index:999;background:#F3F1EA;display:grid;place-items:center;padding:24px;text-align:center"><div style="max-width:440px;background:#FFFDF8;border:1px solid #E3E0D5;border-radius:16px;padding:24px;font-family:system-ui,sans-serif;color:#15211B"><div style="font-size:20px;font-weight:800;letter-spacing:.12em;margin-bottom:8px">GEMAO<span style="color:#8EBB2E">.</span></div><h1 style="font-size:18px;margin:0 0 6px">Activa JavaScript para usar GEMAO</h1><p style="font-size:12px;line-height:1.6;color:#7A857D;margin:0 0 8px">Gestión de Mantenimiento por Ordenador</p><p style="font-size:13px;line-height:1.6;color:#637066;margin:0">Esta aplicación funciona íntegramente en tu navegador. No necesita servidor, pero sí JavaScript activado.</p></div></div></noscript>
+
+<!-- Dropbox: OAuth PKCE + sincronización de GEMAO_mantenimiento.txt y GEMAO_documentos. -->
+<script src="js/dropbox.js"></script>
+<!-- Motor antiguo inactivo retirado; se utiliza js/app.js. -->
+<script src="js/app.js"></script>
+</body>
+</html>
