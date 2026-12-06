@@ -1,0 +1,92 @@
+LICENCIA DE USO PERSONAL Y NO COMERCIAL Proyecto: GEMAO v1.11 Titular de
+los derechos: Manel Adan Copyright © 2026 Manel Adan. Todos los derechos
+reservados.
+
+1.  TITULARIDAD
+
+GEMAO v1.11, incluyendo su código fuente, diseño, documentación,
+recursos gráficos, marcas, nombres y demás materiales que lo integran
+(en adelante, el «Software»), pertenece a su titular, salvo que se
+indique expresamente lo contrario en algún componente o recurso de
+terceros.
+
+Esta licencia no transfiere la propiedad del Software ni ningún derecho
+de propiedad intelectual sobre él.
+
+2.  PERMISO DE USO PERSONAL
+
+El titular concede al usuario una licencia limitada, revocable, no
+exclusiva, intransferible y gratuita para instalar y utilizar el
+Software exclusivamente con fines personales y no comerciales.
+
+El usuario puede realizar las copias técnicas que sean razonablemente
+necesarias para instalar y utilizar el Software en sus propios
+dispositivos y para mantener una copia de seguridad personal.
+
+3.  USOS NO PERMITIDOS
+
+Sin autorización previa y por escrito del titular, no está permitido:
+
+a)  Utilizar el Software con fines comerciales, profesionales o
+    lucrativos.
+b)  Vender, alquilar, sublicenciar o distribuir el Software, total o
+    parcialmente.
+c)  Publicar copias del Software o ponerlas a disposición de terceros,
+    incluidas copias modificadas.
+d)  Modificar, adaptar, traducir, transformar o crear obras derivadas
+    del Software.
+e)  Eliminar, ocultar o alterar avisos de autoría, copyright o
+    propiedad.
+f)  Utilizar el nombre GEMAO, sus logotipos o elementos de identidad
+    para presentar productos o servicios propios como oficiales o
+    autorizados.
+
+4.  COMPONENTES DE TERCEROS
+
+El Software puede incluir o utilizar componentes, bibliotecas,
+herramientas, tipografías, imágenes u otros materiales de terceros.
+Dichos elementos pueden estar sujetos a sus propias licencias y
+condiciones, que prevalecerán respecto de esos componentes en caso de
+conflicto. Esta licencia no sustituye ni limita los derechos concedidos
+por sus respectivas licencias.
+
+5.  RESCISIÓN
+
+El permiso concedido por esta licencia terminará automáticamente si el
+usuario incumple cualquiera de sus condiciones. Tras la terminación,
+deberá dejar de utilizar el Software y eliminar las copias que tenga,
+salvo aquellas cuya conservación sea exigida por la legislación
+aplicable.
+
+6.  AUSENCIA DE GARANTÍA Y LIMITACIÓN DE RESPONSABILIDAD
+
+El Software se proporciona «TAL CUAL», sin garantías expresas ni
+implícitas, en la medida permitida por la legislación aplicable. El
+titular no garantiza que el Software esté libre de errores, funcione sin
+interrupciones o sea adecuado para una finalidad concreta.
+
+En la medida permitida por la ley, el titular no será responsable de
+daños indirectos o consecuenciales derivados del uso o de la
+imposibilidad de uso del Software. Nada de lo indicado excluye
+responsabilidades que legalmente no puedan excluirse.
+
+7.  LEGISLACIÓN APLICABLE
+
+Esta licencia se interpretará conforme a la legislación aplicable en
+España, sin perjuicio de las normas imperativas que correspondan al
+usuario.
+
+8.  CONTACTO Y AUTORIZACIONES
+
+Para solicitar autorización para usos distintos de los permitidos por
+esta licencia, el usuario deberá contactar con el titular de los
+derechos, Manel Adan, a través de los medios de contacto publicados en
+el repositorio oficial del proyecto.
+
+La ausencia de una respuesta o de una autorización expresa por escrito
+no debe interpretarse como permiso.
+
+------------------------------------------------------------------------
+
+Al instalar, copiar o utilizar GEMAO v1.11, el usuario reconoce que ha
+leído y acepta las condiciones de esta licencia.
