@@ -1,6 +1,6 @@
 /* GEMAO 1.11 · Caché del programa (red primero, respaldo sin conexión para Android y PC).
    No guarda el TXT ni los adjuntos de Dropbox: los datos viven en localStorage/IndexedDB y en Dropbox. */
-const CACHE = 'gemao-dropbox-sync-1.11.3';
+const CACHE = 'gemao-dropbox-sync-1.11.4-hoy';
 const CORE = ['./index.html', './js/inicio.js', './js/dropbox.js', './js/app.js', './css/styles.css', './AYUDA_GEMAO.html'];
 
 self.addEventListener('install', (event) => {

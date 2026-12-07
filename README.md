@@ -1,12 +1,25 @@
-# GEMAO v1.11.3 · Edición con sincronización Dropbox
+# GEMAO · Edición Dropbox con Mantenimientos Hoy
 
 Gestión de Mantenimiento por Ordenador (**GEMAO7**) en HTML, CSS y JavaScript nativos, con **sincronización bidireccional automática con Dropbox** entre PC, tablet y móvil Android.
 
-- **URL de producción:** `https://siadan7.github.io/GEMAO-v1.10.ES.github.io/`
+- **URL de producción:** `https://siadan7.github.io/GEMAO-v1.11.github.io/`
+- **Dropbox App Console:** registra esa Redirect URI exactamente. Si el navegador conserva la anterior, pulsa **«Usar URL actual»** en la configuración y guarda.
 - **Idiomas de interfaz:** Español · Català · English
 - **Autenticación:** OAuth 2.0 Authorization Code + PKCE (S256), **sin App Secret** en el código
 - **Funcionamiento offline:** aplicación instalable (PWA) + cola de cambios pendiente en IndexedDB
-- **Documento detallado de puesta en marcha:** [`leeme_v1.11.html`](./leeme_v1.11.html)
+- **Documento detallado de puesta en marcha:** [`LEEME_SINCRONIZACION.txt`](./LEEME_SINCRONIZACION.txt)
+
+---
+
+## Mantenimientos Hoy: hoja compacta y cierre guiado
+
+1. En **Calendario**, abre el día deseado y pulsa **Mantenimientos Hoy**. También puedes abrirlo desde **Mantenimiento programado**.
+2. Filtra por fecha, periodicidad, máquina o responsable. En **Trabajar y cerrar partes**, abre la actuación: el parte recoge la máquina, el trabajo previsto y el responsable del plan.
+3. Revisa fecha, trabajo y consumo real. Si utilizas **Usar cantidades previstas como consumo real**, comprueba los valores y confirma expresamente el consumo: no se convierten unidades automáticamente y se avisa si no coinciden o falta stock.
+4. Marca **Finalizado**, confirma el trabajo y guarda. Después revisa y guarda la pantalla de realización: solo entonces se completa esa ocurrencia y se calcula la siguiente. Guardar un parte pendiente o cancelar la realización no completa el plan.
+5. Abre **Vista previa A4** y pulsa **Imprimir / PDF**; el navegador permite guardar como PDF. Puedes imprimir solo pendientes, incluir notas o descargar una hoja HTML autónoma. La cantidad de páginas depende del contenido y de los filtros.
+
+**Antes de sustituir una versión instalada**, guarda una copia portátil ZIP y una copia TXT de tus datos. En la edición local, conserva también tus adjuntos: cambiar de navegador, ubicación o dirección puede dar acceso a un almacenamiento local diferente. Comprueba la copia antes de actualizar.
 
 ---
 
@@ -32,12 +45,12 @@ Gestión de Mantenimiento por Ordenador (**GEMAO7**) en HTML, CSS y JavaScript n
 ```text
 GEMAO_actualizacion_dropbox/
 ├── index.html                 Interfaz y sprite de iconos SVG (92.650 B)
-├── sw.js                      Service worker · caché gemao-dropbox-sync-1.11.3 (2.218 B)
+├── sw.js                      Service worker · caché gemao-dropbox-sync-1.11.4-hoy
 ├── css/
 │   └── styles.css             Estilos, modo oscuro, impresión y móvil (246.176 B)
 ├── js/
 │   ├── inicio.js              Tema inicial + aviso de arranque (689 B · intacto del original)
-│   ├── app.js                 Motor completo GEMAO v1.11.3 + módulo .zip + sync (1.147.191 B)
+│   ├── app.js                 Motor completo GEMAO v1.11.3 + módulo .zip, sync y hoja Mantenimientos Hoy
 │   └── dropbox.js             OAuth 2.0 PKCE + cliente Dropbox API v2 (20.719 B)
 ├── LEEME_SINCRONIZACION.txt   Guía completa de despliegue y pruebas (22.362 B)
 └── README.md                  Este documento
@@ -55,7 +68,7 @@ En <https://www.dropbox.com/developers/apps>, abre la app y verifica:
 
 1. **Settings → Redirect URIs** (exacta, con la `/` final y **sin** `index.html`):
    ```text
-   https://siadan7.github.io/GEMAO-v1.10.ES.github.io/
+   https://siadan7.github.io/GEMAO-v1.11.github.io/
    ```
    > Si publicas en otro dominio o subcarpeta, añade también esa URL base exacta en Redirect URIs.
 2. **Permissions** (marca y pulsa **Submit** si cambias algo):
@@ -87,7 +100,7 @@ En <https://www.dropbox.com/developers/apps>, abre la app y verifica:
 
 ## 4. Publicación en GitHub Pages
 
-En el repositorio `https://github.com/siadan7/GEMAO-v1.10.ES.github.io`, haz copia previa (o crea una rama) y sustituye estos **5 archivos**:
+En el repositorio `https://github.com/siadan7/GEMAO-v1.11.github.io`, haz copia previa (o crea una rama) y sustituye estos **5 archivos**:
 
 1. `index.html`
 2. `sw.js`
@@ -97,7 +110,7 @@ En el repositorio `https://github.com/siadan7/GEMAO-v1.10.ES.github.io`, haz cop
 
 **No hace falta tocar:** `js/inicio.js` (idéntico byte a byte al original) ni `AYUDA_GEMAO.html` (además, el centro de ayuda genera su propio HTML/TXT autónomo desde *Ayuda y funcionamiento*).
 
-Tras el commit en la rama publicada, GitHub Pages tarda **1–3 minutos**. En la primera visita recarga una vez (`Ctrl+F5` en PC; cerrar y reabrir la pestaña/PWA en Android) para activar `gemao-dropbox-sync-1.11.3`, que elimina cachés antiguas.
+Tras el commit en la rama publicada, GitHub Pages tarda **1–3 minutos**. En la primera visita recarga una vez (`Ctrl+F5` en PC; cerrar y reabrir la pestaña/PWA en Android) para activar `gemao-dropbox-sync-1.11.4-hoy`, que elimina cachés antiguas.
 
 ---
 
@@ -198,4 +211,4 @@ Cuatro suites automatizadas en Chromium real (Playwright) sobre PC y emulación 
 3. **UI del TXT simplificada:** en local y nube, PC y Android, restauración TXT/JSON/CSV segura y desvinculación limpia.
 4. **Copia `.zip` de 89 MB:** escrita en **31 llamadas `write()`**, supera `zipfile.testzip()` de Python y todos los SHA-256; multiparte Android, aborto por parte ausente o byte corrupto sin tocar datos, restauración atómica byte a byte y compatibilidad DEFLATE + ZIP64.
 
-
+Los scripts están en [`../e2e_tests/`](../e2e_tests/).

@@ -1,0 +1,369 @@
+================================================================================
+GEMAO 1.11 · SINCRONIZACIÓN BIDIRECCIONAL CON DROPBOX (PC Y ANDROID)
+================================================================================
+URL de producción: https://siadan7.github.io/GEMAO-v1.11.github.io/
+App Key pública de Dropbox ya configurada: z70yuvo0105k3cb
+Sin App Secret en el código (OAuth 2.0 Authorization Code + PKCE S256).
+
+Esta actualización completa la sincronización en ambos sentidos de:
+  - GEMAO_mantenimiento.txt  (índice y base de datos completa)
+  - GEMAO_documentos/        (manuales, planos, fotos, gráficas de cámaras, etc.)
+
+Pensada para PC y móvil/tablet Android (Chrome / Edge), con uso secuencial:
+un dispositivo trabajando cada vez. Nunca sobrescribe en silencio ni la nube
+ni los datos locales.
+
+
+--------------------------------------------------------------------------------
+1. ARCHIVOS QUE DEBES SUSTITUIR EN TU REPOSITORIO DE GITHUB
+--------------------------------------------------------------------------------
+Sustituye estos 5 archivos en https://github.com/siadan7/GEMAO-v1.11.github.io:
+
+  1) index.html          -> sustituir en la raíz del repositorio
+  2) sw.js               -> sustituir en la raíz del repositorio
+  3) js/app.js           -> sustituir dentro de js/
+  4) js/dropbox.js       -> sustituir dentro de js/
+  5) css/styles.css      -> sustituir dentro de css/ (reglas móviles y de Base de datos)
+
+NO hace falta tocar:
+  - js/inicio.js         (idéntico byte a byte al que ya tienes)
+  - AYUDA_GEMAO.html     (conserva el que ya tienes en el repositorio)
+
+Haz antes una copia de seguridad del repositorio actual (o usa el historial de
+commits de GitHub para volver atrás si hiciera falta).
+
+Tras subir los 5 archivos y hacer commit en la rama publicada (normalmente main),
+GitHub Pages tardará entre 1 y 3 minutos en servir la nueva versión.
+La primera vez que abras la web tras publicarla, recarga una vez (en PC Ctrl+F5;
+en Android cierra la pestaña/app y vuelve a abrirla) para que se active el nuevo
+service worker (gemao-dropbox-sync-1.11.4-hoy), que borra las cachés antiguas de la 1.10
+y permite abrir la aplicación incluso totalmente sin conexión.
+
+
+--------------------------------------------------------------------------------
+2. COMPROBACIÓN EN DROPBOX APP CONSOLE (SOLO VERIFICAR)
+--------------------------------------------------------------------------------
+Entra en https://www.dropbox.com/developers/apps y abre la app con App key
+z70yuvo0105k3cb. Comprueba en la pestaña «Settings»:
+
+  - Redirect URIs: debe figurar exactamente:
+      https://siadan7.github.io/GEMAO-v1.11.github.io/
+    (con la barra / final y sin index.html).
+
+  - En la pestaña «Permissions» deben estar marcados estos permisos:
+      account_info.read
+      files.metadata.read
+      files.metadata.write
+      files.content.read
+      files.content.write
+    Si cambias algún permiso en Dropbox, pulsa «Submit» al final de la página.
+
+  - NO pongas nunca el App Secret en ningún archivo de GitHub: no se necesita.
+
+Compatibilidad con «App folder» o «Full Dropbox»:
+  - Si GEMAO_mantenimiento.txt y GEMAO_documentos están directamente en la raíz
+    visible de la app de Dropbox, se usan ahí.
+  - Si están dentro de una subcarpeta /GEMAO/, GEMAO la detecta automáticamente
+    y trabaja dentro de /GEMAO/ (tanto para leer como para la primera subida).
+
+
+--------------------------------------------------------------------------------
+3. PRIMERA PUESTA EN MARCHA (IMPORTANTE PARA NO MEZCLAR VERSIONES)
+--------------------------------------------------------------------------------
+Empieza SIEMPRE desde el equipo que tenga los datos más completos y recientes
+(normalmente el PC donde ya tienes vinculados el TXT y la carpeta, o el móvil
+donde hiciste la última prueba).
+
+A) En ese primer equipo (PC recomendado):
+   1. Abre GEMAO ya actualizado. Si tenías Dropbox conectado de la fase anterior,
+      la sesión se mantiene; si no, pulsa «Conectar Dropbox» y autoriza.
+   2. Espera unos segundos a que termine «Comprobando cambios en Dropbox…».
+   3. Si tus datos locales y los de Dropbox ya son iguales, verás
+      «Dropbox sincronizado». Si difieren (por ejemplo, tu TXT local es más
+      reciente que el de la nube), se abrirá un comparador que muestra cuántos
+      partes, máquinas y documentos hay en cada lado. NO se pisa nada solo.
+   4. En ese comparador elige la versión buena:
+        - «Subir la de este equipo»: antes de subir, GEMAO guarda automáticamente
+          una copia del TXT de Dropbox en GEMAO_documentos/Backup/Conflicto_*.
+        - «Cargar la de Dropbox»: antes de reemplazar lo local, guarda una copia
+          del TXT local en GEMAO_documentos/Backup/Conflicto_*.
+   5. Ve a Base de datos TXT > «Panel Dropbox» (o la fila «Dropbox…») y pulsa
+      «Comprobar y subir documentos». Esto coteja el índice TXT con
+      GEMAO_documentos en la nube: sube al Dropbox cualquier adjunto que solo
+      estuviera en tu PC y te muestra un informe detallado.
+
+B) En el móvil Android (y en el resto de PCs), DESPUÉS de terminar el paso A:
+   1. Abre https://siadan7.github.io/GEMAO-v1.11.github.io/ en Chrome.
+   2. Si es la primera vez en ese dispositivo y tenías datos antiguos distintos,
+      aparecerá el mismo comparador: elige «Cargar la de Dropbox» si ese móvil
+      estaba desactualizado (tu versión local quedará respaldada antes en Backup/).
+      Si el navegador del móvil estaba vacío, descargará automáticamente el TXT.
+   3. Solo se descarga el índice TXT (unos pocos KB). Los 198+ adjuntos NO se
+      descargan de golpe: cada PDF, foto o Word se baja de Dropbox la primera
+      vez que lo abres y queda guardado en IndexedDB para uso sin conexión.
+   4. Si vas a ir a una zona sin cobertura y necesitas TODOS los documentos:
+      Documentación > «Descargar todo» (o en el panel de Dropbox,
+      «Descargar todos los adjuntos»). Antes de empezar comprueba la cuota de
+      almacenamiento libre del navegador y puedes cancelar en cualquier momento;
+      si se corta, al repetir continúa solo con los que falten.
+
+
+--------------------------------------------------------------------------------
+4. CÓMO FUNCIONA EN EL DÍA A DÍA
+--------------------------------------------------------------------------------
+- Autoguardado: cualquier cambio (partes, firmas, máquinas, agua, cámaras,
+  mantenimiento programado, inventario, perfil, nuevos documentos) se guarda en
+  el dispositivo al instante y se sube a Dropbox automáticamente en segundo plano.
+  Si tenías un TXT o carpeta del PC conectados (File System Access API), sigue
+  escribiendo también en ellos como hasta ahora.
+
+- Orden seguro al subir adjuntos: primero se sube el archivo binario a
+  GEMAO_documentos/<CODIGO_MAQUINA>/ y DESPUÉS se actualiza el TXT. Así ningún
+  otro equipo verá nunca un documento en el índice cuyo archivo aún no exista.
+
+- Miniaturas: en Documentación solo cargan su vista previa las tarjetas que se
+  acercan a la pantalla (IntersectionObserver), no los 199 documentos de golpe.
+
+- Abrir documentos en PC: los PDF y archivos de texto se abren en pestaña nueva;
+  las imágenes en el visor de GEMAO; Word/Excel/otros se descargan.
+
+- Abrir documentos en Android: si el navegador o el modo «app instalada» (PWA)
+  bloquea la pestaña nueva tras descargar el archivo, GEMAO muestra un visor
+  integrado con botones «Abrir con otra app» (lector de PDF del móvil, cuando el
+  navegador admite compartir archivos), «Descargar PDF» y «Pestaña nueva».
+  Además, las descargas de Dropbox conservan el tipo MIME correcto del archivo.
+
+- Sin conexión: puedes trabajar sin cobertura. Los cambios del TXT y los nuevos
+  documentos/borrados quedan en una cola persistente (IndexedDB). Al recuperar
+  la red, se vacía sola la cola: primero los archivos y movimientos a papelera,
+  y al final el TXT. El indicador superior muestra cuántos cambios faltan.
+
+- Copia diaria automática: al primer guardado con conexión de cada día se escribe
+  GEMAO_documentos/Backup/GEMAO_mantenimiento_YYYY-MM-DD.txt en Dropbox, aunque
+  en ese móvil no exista carpeta del PC conectada.
+
+- Borrado de documentos (recuperable): al eliminar un documento en cualquier
+  equipo, GEMAO NO lo borra definitivamente de Dropbox. Mueve el archivo real a:
+      GEMAO_documentos/_Papelera/YYYYMMDD-HHMMSS_nombre_archivo
+  y actualiza el TXT para que desaparezca del índice en todos los dispositivos.
+  Nunca llama a delete_v2 de Dropbox. Para recuperarlo basta con moverlo de
+  vuelta desde Dropbox o re-subirlo desde «Documentación».
+
+- Explorador de GEMAO_documentos (en Base de datos TXT > Panel Dropbox):
+  revisa de una sola pasada recursiva toda la carpeta (sin el antiguo límite de
+  198 documentos), separa las copias de Backup/ y los archivos de _Papelera/,
+  e informa de:
+    · coincidencias únicas entre TXT y archivos reales;
+    · coincidencias ambiguas (no se tocan automáticamente);
+    · registros del TXT sin archivo en la nube (p. ej. MAQ_PRALINETS_1.V6 de EQ1027);
+    · archivos presentes en GEMAO_documentos que no figuran en el TXT.
+
+
+--------------------------------------------------------------------------------
+5. USO SECUENCIAL Y QUÉ PASA SI DOS EQUIPOS EDITAN A LA VEZ
+--------------------------------------------------------------------------------
+Recomendación de uso (un dispositivo cada vez):
+  - Al terminar en un equipo, espera a ver «Dropbox sincronizado» arriba a la
+    derecha antes de cerrarlo.
+  - Al abrir GEMAO en el siguiente equipo, espera unos segundos a que pase de
+    «Comprobando Dropbox…» a «Dropbox sincronizado» antes de empezar a editar.
+  - Además de comprobar al abrir, GEMAO vuelve a mirar Dropbox al volver a la
+    pestaña/app (con un margen de 20 s) y cada 60 s mientras está abierta.
+
+Protección con revisiones (`rev` de Dropbox):
+  - Cada subida del TXT exige la última revisión conocida ({'.tag':'update',
+    update: rev}). Si otro equipo guardó antes, Dropbox devuelve conflicto 409 y
+    GEMAO NO sobrescribe.
+  - Si tu equipo no tenía cambios sin subir, aplica automáticamente la versión
+    nueva de Dropbox (si tienes una ventana de edición abierta, espera a cerrarla).
+  - Si AMBOS lados cambiaron desde la última sincronización, se detiene y abre el
+    comparador de conflicto para que elijas cuál conservar. Elijas la que elijas,
+    la versión descartada se copia primero en Backup/Conflicto_*.txt.
+  - Todo TXT descargado se valida antes de aplicarlo (debe contener [PARTES] y
+    pasar la validación/normalización de esquema de GEMAO conservando IDs).
+
+
+--------------------------------------------------------------------------------
+6. PRUEBAS REALIZADAS ANTES DE ENTREGAR
+--------------------------------------------------------------------------------
+Se ha ejecutado una batería automatizada con Chromium real (Playwright) emulando
+Android (Pixel 7, sin showDirectoryPicker y con/sin showOpenFilePicker) y PC de
+escritorio, contra una API simulada fiel de Dropbox v2 (rev, 409, move_v2, PKCE):
+
+  Suite 1 (10 escenarios, 23 comprobaciones E2E):
+    1. Arranque en frío en Android: descarga solo el TXT, 0 adjuntos al inicio,
+       pliega el panel de conexiones, abre PDF bajo demanda y lo cachea, avisa
+       del documento ausente sin romper la app y completa «Descargar todo».
+    2. Edición de perfil y parte en Android -> subida TXT con rev + copia diaria.
+    3. Nuevo documento en Android -> binario subido ANTES que el TXT.
+    4. PC nuevo -> recibe el TXT y abre bajo demanda el documento del móvil.
+    5. Borrado -> move_v2 a _Papelera + actualización del TXT en el otro equipo.
+    6. Cambio limpio en remoto -> aplicación automática en el otro dispositivo.
+    7. Conflicto simultáneo -> ambas opciones respaldan antes en Backup/Conflicto_*.
+    8. Subida sin conexión -> cola persistente -> al volver la red sube el archivo
+       primero y el TXT después.
+    9. Retorno OAuth PKCE S256 en Android aunque se pierda sessionStorage.
+   10. Primera vinculación con datos distintos -> comparador sin pisar datos.
+
+  Suite 2 (escala real, PWA sin red y casos límite):
+    - 199 registros reales (198 con archivo + MAQ_PRALINETS_1 de EQ1027 ausente),
+      12 TXT en Backup/ y 4 archivos extra: cotejo completo en ~150 ms con una
+      sola llamada recursiva a list_folder (antes más de 50 llamadas).
+    - PWA Android con la red TOTALMENTE cortada: recarga desde sw.js, conserva
+      los 199 registros, abre los adjuntos cacheados y muestra «Sin conexión».
+    - Android PWA con popups bloqueados: visor integrado + descarga del PDF OK.
+    - Dropbox con subcarpeta /GEMAO sin TXT inicial: crea /GEMAO/GEMAO_mantenimiento.txt.
+    - Cero errores JavaScript en todos los contextos y revisión visual por
+      capturas en móvil y PC (botones en 2 columnas en pantallas estrechas).
+
+  Suite 3 (simplificación del TXT en local y nube, PC y Android):
+    - Sin botones TXT en Panel, Partes ni Compras; un solo primario en el hero
+      según el modo activo; restauración unificada TXT / JSON real con SHA-256 /
+      CSV redirigido a Importación externa sin tocar datos; desvincular TXT del PC;
+      banner compacto que reaparece ante conflicto y sin aviso falso de 7 días.
+
+  Suite 4 (copia completa .zip sin límite de 80 MB y restauración íntegra):
+    - PC: 89 MB reales de adjuntos (45 + 30 + 12 MB + gráfica de frío de 2 MB)
+      escritos directamente en disco por streaming en 31 llamadas write(), sin
+      Base64 ni buffer único; el .zip resultante supera zipfile.testzip() de
+      Python y todos los SHA-256 del manifiesto.
+    - Android: copia repartida en 3 partes .zip con un botón por parte (las
+      siguientes bloqueadas hasta descargar la anterior para no disparar el
+      bloqueo de multidescarga del navegador).
+    - Falta una parte -> aborta antes de abrir la revisión sin tocar datos.
+    - Un byte alterado dentro de un adjunto (índice ZIP intacto) -> CRC32 lo
+      detecta en el área temporal (staging), aborta sin tocar estado ni IDB y
+      no deja restos temporales.
+    - Restauración con todas las partes: 4 adjuntos idénticos byte a byte,
+      adjunto obsoleto eliminado en el cambio atómico, 0 claves temporales.
+    - Restaura también ZIP externos comprimidos DEFLATE + entradas ZIP64
+      reempaquetados con Python zipfile.
+    - Con Dropbox conectado: guarda antes Backup/Conflicto_Antes_restaurar_*.txt
+      con el TXT previo y luego sincroniza el TXT restaurado.
+    - Botones «Copiar al portapapeles» eliminados de Más opciones y de la vista
+      previa del TXT; 0 errores JavaScript en las 4 suites.
+
+  Los scripts de prueba están en la carpeta e2e_tests/ junto a sus instrucciones.
+
+
+--------------------------------------------------------------------------------
+7. CHECKLIST RÁPIDO DE VERIFICACIÓN TRAS PUBLICAR EN GITHUB PAGES
+--------------------------------------------------------------------------------
+[ ] PC: abrir GEMAO, recargar una vez y comprobar que pone «Dropbox sincronizado».
+[ ] PC: Base de datos TXT > Panel Dropbox > «Explorar GEMAO_documentos»
+    y comprobar el recuento de coincidencias, Backup/ y ausentes.
+[ ] PC: crear o modificar una nota de máquina y esperar «Dropbox sincronizado».
+[ ] Android: abrir GEMAO en Chrome, esperar «Comprobando Dropbox…» y ver que la
+    nota creada en el PC aparece sola sin tocar nada.
+[ ] Android: abrir un manual PDF que no se hubiera abierto antes en el móvil;
+    comprobar que se descarga y se visualiza o ofrece «Abrir con otra app».
+[ ] Android: subir una foto o PDF de prueba a una máquina y esperar a que termine
+    de sincronizar; abrir después el PC y comprobar que aparece y se abre.
+[ ] Android: activar modo avión, editar algo y volver a conectar; comprobar que
+    el indicador pasa de «pendiente» a «Dropbox sincronizado» solo.
+[ ] Borrar el documento de prueba y verificar en la app/web de Dropbox que el
+    archivo está en GEMAO_documentos/_Papelera/ y ha desaparecido del índice.
+[ ] PC: Base de datos TXT > «Copia portátil con adjuntos» > «Preparar copia» >
+    guardar el .zip en el PC y abrirlo con el explorador de Windows para ver
+    GEMAO_mantenimiento.txt y GEMAO_documentos/ dentro.
+
+--------------------------------------------------------------------------------
+8. MAPA ÚNICO DEL TXT: QUÉ BOTÓN USAR (LOCAL Y NUBE)
+--------------------------------------------------------------------------------
+Se han eliminado los botones TXT repetidos de Panel, Partes y Compras. Todo lo
+relacionado con GEMAO_mantenimiento.txt está centralizado en «Base de datos TXT»:
+
+  Tarjeta azul de estado (una sola acción principal según tu modo):
+    · Con Dropbox:       [Panel Dropbox]  +  [Sincronizar ahora]
+    · Solo TXT del PC:   [Guardar en el TXT] (+ Cambiar TXT del PC / Conectar Dropbox)
+    · Solo navegador PC: [Conectar Dropbox] + [Vincular TXT del PC]
+    · Solo móvil local:  [Conectar Dropbox] + [Descargar copia TXT]
+
+  1 · Dónde se guarda automáticamente:
+    · Dropbox: estado y panel completo (comprobar/subir documentos, explorador,
+      descargar todos los adjuntos, copias y desconectar).
+    · Vincular TXT del PC (opcional, solo Chrome/Edge en PC): escritura directa en
+      un archivo de tu disco, con opción «Desvincular TXT del PC» que nunca borra
+      ni modifica el archivo del disco.
+
+  2 · Copias puntuales (no cambian tu conexión):
+    · Descargar copia TXT: baja GEMAO_mantenimiento.txt (datos e índice).
+    · Restaurar o combinar copia: acepta un TXT completo de GEMAO (Reemplazar o
+      Combinar por ID), una copia completa .zip con adjuntos (sin límite de 80 MB;
+      si tiene varias partes, selecciónalas TODAS juntas) o una copia antigua .json
+      (SHA-256). Si eliges por error un CSV/tabla de otra aplicación, te lo detecta
+      y te ofrece abrirlo directamente en Importación externa sin tocar tus datos.
+    · Copia portátil con adjuntos: genera un .zip estándar con el TXT + TODOS los
+      adjuntos accesibles (incluidas imágenes de gráficas de frío), sin límite de
+      80 MB y verificado con CRC32 y SHA-256 (ver sección 9).
+
+  Más opciones (desplegable): importar tablas CSV/Excel de otra aplicación y perfil
+  del operario (se ha retirado «Copiar al portapapeles», innecesario en el uso diario). La estructura técnica del TXT y las
+  notas de funcionamiento quedan plegadas para no alargar la pantalla en móvil.
+  En las vistas operativas (Partes, Maquinaria, Inventario, Proveedores, Planes)
+  los botones parciales se llaman siempre «CSV (Excel)» e «Importar tabla».
+
+--------------------------------------------------------------------------------
+9. COPIA COMPLETA .ZIP SIN LÍMITE DE 80 MB (v1.11.3)
+--------------------------------------------------------------------------------
+¿Por qué fallaba antes a partir de 80 MB?
+  La antigua copia .json convertía todos los adjuntos a texto Base64 (+33 % de
+  tamaño) y los juntaba en una sola cadena JSON en memoria RAM. Subir el límite
+  numérico habría hecho que el navegador se quedara sin memoria o bloqueara la
+  descarga en móviles. Por eso se ha sustituido por un .zip estándar por streaming
+  escrito desde cero en JavaScript nativo (sin librerías externas ni CDNs: sigue
+  funcionando sin conexión).
+
+Qué contiene el .zip (se abre en Windows, Android o Mac sin GEMAO):
+  - GEMAO_mantenimiento.txt    -> base de datos completa e índice.
+  - GEMAO_documentos/...       -> todos los adjuntos accesibles con su ruta real
+                                  (del navegador, de la carpeta del PC o bajados
+                                  de Dropbox al vuelo), incluidas las imágenes
+                                  de gráficas de cámaras de frío.
+  - GEMAO_copia_indice.json    -> manifiesto con tamaño, CRC32 y SHA-256 de cada
+                                  archivo (SHA-256 en archivos de hasta 128 MB),
+                                  número de parte y lista de fichas sin archivo.
+
+Cómo se guarda según el dispositivo:
+  · PC (Chrome / Edge): pulsa «Preparar copia» y después «Guardar ... en el PC».
+    Se abre el diálogo de Guardar como y GEMAO escribe directamente sobre el disco
+    en bloques pequeños: el límite práctico es el espacio libre de tu disco, no
+    la memoria del navegador. También puedes elegir «descargar por el navegador».
+  · Android (u otro navegador sin acceso directo a disco): primero comprueba el
+    espacio libre estimado. Si la copia supera ~350 MB, la divide en varias partes
+    .zip independientes (GEMAO_copia_completa_..._parte01-de-NN.zip, etc.) con UN
+    botón por parte. Descárgalas en orden pulsando cada botón (así Chrome para
+    Android no bloquea descargas múltiples automáticas) y guárdalas todas juntas.
+
+Cómo restaurar sin riesgo (dos fases + cambio atómico):
+  1. En «Restaurar o combinar copia» elige el .zip; si tiene varias partes,
+     selecciónalas TODAS a la vez en el selector de archivos. Si falta alguna o
+     mezclas partes de copias distintas, avisa y no toca nada.
+  2. Se muestra un resumen (máquinas, partes, adjuntos y ausentes). Nada cambia
+     hasta que marcas las dos casillas y confirmas.
+  3. Si tienes Dropbox conectado, antes se guarda una copia del TXT actual en
+     GEMAO_documentos/Backup/Conflicto_Antes_restaurar_*.txt.
+  4. Cada adjunto se lee del .zip por bloques y se verifica (CRC32 y SHA-256) en
+     un área temporal de IndexedDB, sin tocar todavía tus datos reales.
+  5. Solo cuando el 100 % de los archivos es íntegro se aplica todo en una única
+     transacción atómica de IndexedDB y se guarda el TXT restaurado. Si un solo
+     byte está dañado o cancelas a mitad, se borran los temporales y tus datos
+     actuales quedan exactamente igual. Los archivos de tu disco del PC nunca se
+     borran ni modifican al restaurar.
+
+Notas:
+  - El .zip NO está cifrado: guárdalo con el mismo cuidado que tus datos.
+  - Sigue admitiendo las antiguas copias .json (hasta 150 MB) para restaurar.
+  - Se ha eliminado «Copiar contenido al portapapeles»: para sacar la base usa
+    «Descargar copia TXT», y para llevarla con adjuntos «Copia portátil con adjuntos».
+
+NOVEDAD: MANTENIMIENTOS HOY
+Desde Calendario o Mantenimiento programado, abre Mantenimientos Hoy para
+preparar una hoja compacta e imprimirla o guardarla como PDF. Desde cada
+actuación abre su parte, revisa el trabajo y el consumo real, marca Finalizado
+y guarda. Para completar la fecha prevista, revisa y guarda también la
+realización del plan. Consulta el README para los pasos y precauciones.
+
+Antes de actualizar, guarda una copia ZIP y TXT. En Dropbox App Console,
+registra exactamente https://siadan7.github.io/GEMAO-v1.11.github.io/ .
+Si se conserva la URL anterior, pulsa «Usar URL actual» y guarda.
