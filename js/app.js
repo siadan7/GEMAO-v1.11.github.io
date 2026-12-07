@@ -507,11 +507,13 @@ function pmWorkOrder(planId,due=''){
   if(!due||!pmEligible(plan,due)){toast('Fecha no programada','Elige una fecha válida del plan.','info');return;}
   const target=pmCurrentTarget(plan);if(!target?.machineId||!getMachine(target.machineId)){toast('Vincula una máquina','El equipo de frío necesita una máquina asociada para crear un parte. Puedes seguir registrando realizaciones independientes.','info');return;}
   const origin={schema:1,planId,due,targetKey:plan.targetKey,plan:pmSnapshot(plan),createdAt:now()};
-  closeDrawer();partModal(null,{maquinaId:target.machineId,fecha:today(),tipo:'Preventivo',estado:'Pendiente',descripcion:[plan.nombre,plan.tasks].filter(Boolean).join('\n').slice(0,600),scheduledOrigin:origin});
+  const normOp=s=>String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),wantOp=normOp(plan.responsible),matchedOp=wantOp?(operatorSummary().find(o=>normOp(o.nombre)===wantOp)||null):null;
+  closeDrawer();partModal(null,{maquinaId:target.machineId,operarioId:matchedOp?.id||'__principal',fecha:today(),tipo:'Preventivo',estado:'Pendiente',descripcion:pmPlanWorkText(plan),scheduledOrigin:origin});
 }
 function pmOriginHTML(o,editable=false){
   if(!o)return '';
-  return `<section class="pmp-origin"><h3>${ico('calendar-check')} Parte de un plan periódico</h3><p><strong>${esc(o.plan.codigo)} · ${esc(o.plan.nombre)}</strong><br>Fecha prevista: <strong>${esc(pmDate(o.due))}</strong> · ${esc(pmTargetLabel(o.plan.target))}</p><p class="hint">Copia del plan al preparar este parte. La fecha prevista no cambia al modificar la fecha real del trabajo. Guardar el parte no completa el plan.</p><details><summary>Instrucciones y materiales previstos · no consumo</summary><div class="pm-pre">${esc(o.plan.tasks||'Sin instrucciones adicionales')}</div>${pmMaterialsHTML(o.plan)}${editable?pmMaterials(o.plan).map(r=>`<button type="button" class="btn btn-ghost btn-xs" data-pmp-find="${esc(r.spareId)}">Localizar ${esc(r.codigo)} en consumo real</button>`).join(''):''}</details>${editable?'<p class="hint">Los materiales previstos no rellenan el consumo. Introduce solo cantidades realmente usadas, en las unidades actuales del inventario. Usa la unidad base del artículo. Se admiten hasta 6 decimales, salvo ud., que utiliza enteros. No hay conversiones automáticas.</p>':''}</section>`;
+  const mats=pmMaterials(o.plan),hasQty=editable&&mats.some(r=>r.quantity>0&&getSpare(r.spareId));
+  return `<section class="pmp-origin"><h3>${ico('calendar-check')} Parte de un plan periódico</h3><p><strong>${esc(o.plan.codigo)} · ${esc(o.plan.nombre)}</strong><br>Fecha prevista: <strong>${esc(pmDate(o.due))}</strong> · ${esc(pmTargetLabel(o.plan.target))}</p><p class="hint">Copia del plan al preparar este parte. La fecha prevista no cambia al modificar la fecha real del trabajo. Guardar el parte sin finalizar no completa el plan; al guardarlo como Finalizado o Cerrado se abre la confirmación de realización.</p><details ${editable&&mats.length?'open':''}><summary>Instrucciones y materiales previstos · no consumo</summary><div class="pm-pre">${esc(pmPlanWorkText(o.plan)||'Sin instrucciones adicionales')}</div>${pmMaterialsHTML(o.plan)}${editable?'<div class="pm-inline-actions" style="margin-top:8px">'+(hasQty?`<button type="button" class="btn btn-dark btn-xs" data-pmp-prefill="1">${ico('check-circle')}Usar cantidades previstas como consumo real</button>`:'')+mats.map(r=>`<button type="button" class="btn btn-ghost btn-xs" data-pmp-find="${esc(r.spareId)}">Localizar ${esc(r.codigo)}</button>`).join('')+'</div>':''}</details>${editable?'<p class="hint">El consumo solo descuenta stock al guardar si confirmas las cantidades reales abajo. Usa la unidad base actual de cada artículo; no hay conversiones automáticas.</p>':''}</section>`;
 }
 function pmOriginPrint(o){return o?'<section style="border:1px solid #aaa;padding:8px;margin:8px 0;font-size:9pt"><strong>Origen: '+esc(o.plan.codigo)+' · '+esc(o.plan.nombre)+'</strong><br>Fecha prevista: '+esc(pmDate(o.due))+'<br><strong>Instrucciones previstas (no acreditan ejecución):</strong><div style="white-space:pre-wrap">'+esc(o.plan.tasks||'—')+'</div>'+pmMaterialsReport(o.plan)+'</section>':'';}
 function pmBindPartOrigin(form,o){
@@ -519,7 +521,9 @@ function pmBindPartOrigin(form,o){
   form.elements.maquinaId.disabled=true;form.elements.tipo.disabled=true;
   form.querySelector('[name=descripcion]').previousElementSibling.innerHTML='Trabajo previsto / realmente realizado <span class="req">*</span>';
   form.querySelector('[name=fecha]').previousElementSibling.textContent='Fecha del trabajo (real al finalizar)';
+  if(typeof pmDailyReturn!=='undefined'&&pmDailyReturn)form.querySelector('.form-grid').insertAdjacentHTML('beforebegin','<div class="pm-notice" style="margin-bottom:12px">'+ico('check-circle')+'<span><strong>Cierre desde Mantenimientos Hoy:</strong> 1) revisa horas y consumo real (puedes usar «Usar cantidades previstas» arriba), 2) marca <strong>Finalizado</strong> y las casillas de confirmación de abajo, 3) pulsa <strong>Guardar</strong> y confirma la realización. Al terminar volverás a la hoja del día con la tarea marcada como hecha.</span></div>');
   form.querySelector('.form-grid').insertAdjacentHTML('beforeend','<div class="field span-2 pmp-confirm"><label class="wa-check"><input type="checkbox" name="pmpConsumption">He revisado las cantidades de consumo real que estoy modificando (no son reservas).</label><span class="hint">Obligatorio al cambiar consumos. Se descuenta o devuelve únicamente la diferencia respecto al parte guardado.</span><label class="wa-check"><input type="checkbox" name="pmpPerformed">Al finalizar: confirmo la fecha, el trabajo realmente efectuado y los consumos indicados.</label><span class="hint">Después se abrirá la realización del plan para revisar y guardar. Cerrar esa revisión deja la fecha del plan pendiente.</span></div>');
+  form.addEventListener('click',e=>{const fill=e.target.closest('[data-pmp-prefill]');if(!fill)return;let applied=0;const skipped=[];for(const r of pmMaterials(o.plan)){if(!(r.quantity>0))continue;const spare=getSpare(r.spareId),input=spare?[...form.querySelectorAll('[data-spare-qty]')].find(i=>i.dataset.spareQty===spare.id):null;if(!spare||!input){skipped.push(r.codigo+' (sin ficha en inventario)');continue;}const unit=muUnit(spare);if((r.unit&&r.unit!==unit)||(unit==='ud'&&!Number.isInteger(r.quantity))){skipped.push(r.codigo+' ('+r.quantity+' '+(r.unit||unit)+' ≠ unidad actual '+unit+')');continue;}const av=Number(input.dataset.max);if(Number.isFinite(av)&&r.quantity>av){skipped.push(r.codigo+' (stock disponible '+muText(av,spare)+')');continue;}input.value=String(r.quantity);applied++;}if(applied){form.querySelector('#partSpareScope').value='all';const search=form.querySelector('#partSpareSearch');search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));form.dispatchEvent(new Event('input',{bubbles:true}));const chk=form.elements.pmpConsumption;if(chk&&!chk.checked)chk.focus({preventScroll:true});form.querySelector('#partSpareList')?.scrollIntoView({block:'center',behavior:'smooth'});}toast(applied?'Previsión cargada en consumo real':'No se pudo cargar la previsión',(applied?applied+' artículo(s) con su cantidad prevista. Revisa que coincida con lo realmente usado antes de guardar.':'Revisa unidades o stock.')+(skipped.length?' Sin cargar: '+skipped.join(', ')+'.':''),skipped.length?'info':'ok');});
   form.addEventListener('click',e=>{const b=e.target.closest('[data-pmp-find]');if(!b)return;const spare=getSpare(b.dataset.pmpFind);if(!spare){toast('Referencia no disponible','La previsión histórica se conserva, pero este artículo ya no está en el inventario.','info');return;}form.querySelector('#partSpareScope').value='all';const search=form.querySelector('#partSpareSearch');search.value=spare.nombre;search.dispatchEvent(new Event('input',{bubbles:true}));const input=[...form.querySelectorAll('[data-spare-qty]')].find(i=>i.dataset.spareQty===spare.id);if(input){input.closest('.spare-form-row').hidden=false;form.querySelector('#partSpareList').hidden=false;input.scrollIntoView({block:'center'});input.focus();}});
 }
 function pmValidateOriginEdit(origin,part,form,sels){
@@ -2592,7 +2596,7 @@ function partModal(id = null, preset = {}) {
   if (!state.machines.length) { toast('Añade una máquina', 'Un parte debe asociarse a una máquina.', 'info'); machineModal(null, { thenPart: true, date: preset.fecha || '' }); return; }
   const p = id ? state.parts.find((x) => x.id === id) : null;
   const origin = pmOriginRead(p ? p.scheduledOrigin : preset.scheduledOrigin);
-  const d = p || { codigo: nextPart(), fecha: preset.fecha || today(), maquinaId: preset.maquinaId || '', operarioId: '__principal', tipo: preset.tipo || 'Preventivo', estado: preset.estado || 'Pendiente', prioridad: 'Media', horas: '', coste: '', horometro: '', repuestos: [], checkList: [], descripcion: preset.descripcion || '', materiales: '', observaciones: '' };
+  const d = p || { codigo: nextPart(), fecha: preset.fecha || today(), maquinaId: preset.maquinaId || '', operarioId: preset.operarioId || '__principal', tipo: preset.tipo || 'Preventivo', estado: preset.estado || 'Pendiente', prioridad: 'Media', horas: '', coste: '', horometro: '', repuestos: [], checkList: [], descripcion: preset.descripcion || '', materiales: '', observaciones: '' };
   const mqOptions = machineOptionsHTML(d.maquinaId);
   const operatorOptions = operatorSummary().map((o) => `<option value="${esc(o.id)}" ${(d.operarioId || '__principal') === o.id ? 'selected' : ''}>${esc(o.nombre)}${o.principal ? ' (principal)' : o.tipo === 'Externo' ? ' · Externo · ' + esc(o.empresa || '') : ' · Interno'}</option>`).join('');
   const spareRows = state.spares.length ? state.spares.map((s) => { const used = (d.repuestos || []).find((r) => r.id === s.id)?.cantidad || 0; const av = muAdd(s.stock,used); return `<div class="spare-form-row" hidden><div class="sfr-main"><span class="sfr-n">${esc(s.nombre)}</span><span class="sfr-s"><span class="mono">${esc(s.codigo)}</span> · ${esc(s.ubicacion || 'Sin ubicación')}</span></div><span class="stock-pill ${spareLevel(s)}" title="Stock actual">${esc(muText(s.stock,s))}</span><input class="spare-qty" type="text" inputmode="decimal" data-max="${av}" value="${used || ''}" placeholder="0" data-spare-qty="${esc(s.id)}" aria-label="Cantidad de ${esc(s.nombre)}"></div>`; }).join('') : `<div class="spare-empty">El inventario está vacío. Añade repuestos desde «Inventario» para descontarlos al guardar.</div>`;
@@ -2692,8 +2696,9 @@ function partModal(id = null, preset = {}) {
     toast(p ? 'Parte actualizado' : 'Parte creado', `${part.codigo} · ${mqName(part.maquinaId)}`, 'ok');
     if (reset) setTimeout(() => toast('Plan por horas reiniciado', `${mqName(part.maquinaId)} · base ${nfN(part.horometro)} h.`, 'info'), 450);
     if (daysNext) setTimeout(() => toast('Próxima revisión programada', `${mqName(part.maquinaId)} · ${fmtD(daysNext, true)} (cada ${machine.intervaloDias} días).`, 'ok'), 700);
+    if(origin&&pmFinished(part)&&!pmCompletionMap().has(pmKey(origin.planId,origin.due))){pmFromPart(part.id);return;}
+    if(typeof pmDailyReturn!=='undefined'&&pmDailyReturn){pmDailyResume();return;}
     openDrawer(part.id);
-    if(origin&&pmFinished(part)&&!pmCompletionMap().has(pmKey(origin.planId,origin.due)))pmFromPart(part.id);
   };
 }
 
@@ -4822,7 +4827,7 @@ function pmCompleteModal(id,due='',preset={}){
     let taskResults;try{taskResults=ptReadResults(f,instructions,true);}catch(error){return pmError(error.message);}
     if(taskResults.some(t=>t.status==='notdone')&&v.s('result')!=='issue')return pmError('Hay tareas no realizadas. Selecciona resultado con incidencia y describe el seguimiento.');
     const record={taskResults,id:uid('mr'),code:pmNextCode('MR-'+today().slice(0,4)+'-',pmDB().records,'code'),planId:id,targetKey:current.targetKey,plan:part?.scheduledOrigin?JSON.parse(JSON.stringify(part.scheduledOrigin.plan)):pmSnapshot(current),target:JSON.parse(JSON.stringify(part?.scheduledOrigin?.plan.target||pmCurrentTarget(current))),due,performed,operator:v.s('operator'),hours,work:v.s('work'),result:v.s('result'),followup:v.s('followup'),earlyReason:performed<due?v.s('earlyReason'):'',reference:v.s('reference'),notes:v.s('notes'),partId:part?.id||'',part:part?{id:part.id,codigo:part.codigo,fecha:part.fecha,maquinaId:part.maquinaId,estado:part.estado,descripcion:part.descripcion,operator:operatorName(part.operarioId),horas:part.horas}:null,revisionOf:preset.revisionOf||'',createdAt:now(),createdBy:state.perfil.operario||v.s('operator')};
-    if(pmTransaction(()=>{pmDB().records.push(record);pmLog('complete',id,'Realización registrada: '+record.code+' · prevista '+due+' · real '+performed,record.createdBy,{recordId:record.id});})){closeModal();toast('Mantenimiento registrado',record.code+' · '+pmDate(due)+' → '+pmDate(performed),'ok');pmRecordDetail(record.id);}
+    if(pmTransaction(()=>{pmDB().records.push(record);pmLog('complete',id,'Realización registrada: '+record.code+' · prevista '+due+' · real '+performed,record.createdBy,{recordId:record.id});})){closeModal();toast('Mantenimiento registrado',record.code+' · '+pmDate(due)+' → '+pmDate(performed),'ok');if(pmDailyReturn){pmDailyResume(record.id);return;}pmRecordDetail(record.id);}
   };
 }
 function pmRecordDetail(id){
@@ -4849,69 +4854,420 @@ const PM_REPORT_CSS=`
 .pm-report{box-sizing:border-box;color:#16334d;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:9pt;line-height:1.5;padding:0}.pm-report *{box-sizing:border-box}.pm-report h1{font-size:23pt;letter-spacing:-.04em;line-height:1.15;margin:0 0 3mm}.pm-report h2{font-size:15pt;line-height:1.25;margin:6mm 0 2mm;break-after:avoid}.pm-report h3{font-size:10pt;margin:5mm 0 2mm;break-after:avoid}.pm-report p{margin:0 0 3mm}.pm-report .pmr-head{display:flex;justify-content:space-between;gap:8mm;align-items:flex-start;border-bottom:2px solid #286a9a;padding-bottom:4mm;margin-bottom:5mm}.pm-report .pmr-brand{font-size:16pt;letter-spacing:.13em;font-weight:bold}.pm-report .pmr-brand span{color:#e7772e}.pm-report .pmr-meta{font-size:8pt;line-height:1.6}.pm-report .pmr-meta.right{text-align:right}.pm-report .pmr-note{font-size:8pt;line-height:1.6;color:#46627a;background:#eff7fd;border:1px solid #d5e5f1;padding:3mm;margin:3mm 0}.pm-report .pmr-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:3mm;margin:4mm 0}.pm-report .pmr-stats>div{border:1px solid #ccdde9;padding:2.5mm;font-size:7.5pt;border-radius:1mm}.pm-report .pmr-stats strong{display:block;font-size:17pt;color:#16334d}.pm-report .pmr-stats small{display:block;font-size:7pt;line-height:1.3}.pm-report .pmr-group{margin:6mm 0}.pm-report .pmr-table{width:100%;border-collapse:collapse;font-size:8pt;table-layout:fixed;margin:2mm 0 4mm}.pm-report .pmr-table th{text-align:left;font-size:6.8pt;letter-spacing:.02em;text-transform:uppercase;color:#365b79;background:#f0f7fc;border-bottom:1px solid #9fbfd6;padding:2mm 1.5mm;white-space:normal;line-height:1.4}.pm-report .pmr-table td{vertical-align:top;border-bottom:1px solid #dfe9f1;padding:2mm 1.5mm;overflow-wrap:anywhere;line-height:1.5;color:#243d52}.pm-report .pmr-table tr{break-inside:avoid-page}.pm-report .pmr-table thead{display:table-header-group}.pm-report .pmr-table small{font-size:7pt;line-height:1.5}.pm-report .pmr-status{display:inline-block;font-size:7pt;font-weight:bold;border-radius:1mm;padding:.5mm 1mm;border:1px solid #b4ccdd;line-height:1.5;white-space:normal}.pm-report .pmr-overdue{color:#9b382b;border-color:#d9aa9f}.pm-report .pmr-done{color:#1d684c;border-color:#a5ceba}.pm-report .pmr-issue{color:#8b5814;border-color:#d8be93}.pm-report .pmr-void{color:#66737e}.pm-report .pmr-pre{white-space:pre-wrap;overflow-wrap:anywhere}.pm-report .pmr-foot{font-size:7pt;color:#596d7c;border-top:1px solid #b8cddd;padding-top:3mm;margin-top:6mm;display:flex;justify-content:space-between;gap:6mm;break-inside:avoid}.pm-report .pmr-sign{display:flex;gap:12mm;margin-top:10mm;font-size:8pt}.pm-report .pmr-sign>div{flex:1;padding-top:3mm;border-top:1px solid #a3bacb}.pm-report .pmr-summary td:first-child{font-weight:bold}.pm-report .pmr-void-table{opacity:.85}.pm-report-tools{display:flex;gap:18px;justify-content:center;align-items:center;flex-wrap:wrap;padding:18px;font-family:Arial,sans-serif;font-size:12px;color:#365b79}.pm-report-tools button{border:1px solid #df7b37;background:#ff9a56;color:#4f260a;border-radius:7px;padding:10px 17px;font-weight:bold;cursor:pointer}.pm-report-page{max-width:230mm;margin:20px auto;background:#fff;padding:15mm;box-shadow:0 3px 25px #244e6b18}body.pm-standalone{margin:0;background:#edf6fc}.pm-report-preview{background:white;border:1px solid #d6e6f2;border-radius:8px;max-height:56vh;overflow:auto;padding:20px;margin-top:16px}.pm-report-preview .pm-report{min-width:620px}#printArea .pm-report{font-family:Arial,Helvetica,sans-serif;font-size:9pt}
 @media print{@page{size:A4;margin:14mm}html,body.pm-standalone{background:#fff}.pm-report-page{max-width:none;margin:0;padding:0;box-shadow:none}.pm-report-tools{display:none}.pm-report .pmr-group{margin-top:5mm}.pm-report .pmr-head,.pm-report .pmr-stats,.pm-report .pmr-note{break-inside:avoid-page}.pm-report a{color:inherit;text-decoration:none}.pm-report .pmr-table th{background:#f1f6fa!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 `;
-const PM_SHEET_CSS=`
-.pm-sheet{box-sizing:border-box;color:#16334d;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:9pt;line-height:1.45}.pm-sheet *{box-sizing:border-box}
-.pm-sheet .pms-head{display:flex;justify-content:space-between;gap:6mm;align-items:flex-start;border-bottom:2px solid #286a9a;padding-bottom:3mm;margin-bottom:3mm;break-inside:avoid-page}
-.pm-sheet .pms-brand{font-size:16pt;letter-spacing:.13em;font-weight:bold}.pm-sheet .pms-brand span{color:#e7772e}
-.pm-sheet .pms-company{font-size:8pt;line-height:1.5;margin-top:1mm}
-.pm-sheet .pms-title{flex:1;text-align:center}.pm-sheet .pms-title h1{font-size:16pt;margin:0 0 1mm;letter-spacing:-.02em}
-.pm-sheet .pms-date{font-size:10pt;font-weight:bold}.pm-sheet .pms-scope{font-size:8pt;color:#46627a;margin-top:1mm}
-.pm-sheet .pms-meta{font-size:7.5pt;line-height:1.6;text-align:right;color:#46627a}
-.pm-sheet .pms-note{font-size:7.5pt;color:#46627a;background:#eff7fd;border:1px solid #d5e5f1;padding:2mm 3mm;margin:0 0 3mm}
-.pm-sheet .pms-item{border:1px solid #b9cfdf;border-radius:1.5mm;padding:3mm;margin:0 0 3.5mm}
-.pm-sheet .pms-item-head{display:flex;align-items:center;gap:3mm;border-bottom:1px solid #d5e5f1;padding-bottom:2mm;margin-bottom:2mm;break-inside:avoid-page}
-.pm-sheet .pms-num{display:inline-grid;place-items:center;width:6mm;height:6mm;border-radius:50%;background:#286a9a;color:#fff;font-weight:bold;font-size:9pt;flex:none}
-.pm-sheet .pms-eq{flex:1}.pm-sheet .pms-eq strong{font-size:10.5pt}.pm-sheet .pms-eq small{display:block;font-size:7.5pt;color:#5b7387}
-.pm-sheet .pms-freq{font-size:8pt;font-weight:bold;border:1px solid #286a9a;color:#1d547d;border-radius:1mm;padding:.8mm 2mm;white-space:nowrap}
-.pm-sheet .pms-fields{display:flex;flex-wrap:wrap;gap:1mm 6mm;font-size:8pt;margin-bottom:2mm;break-inside:avoid-page}
-.pm-sheet .pms-block{margin:2mm 0}.pm-sheet .pms-block h4{font-size:8pt;text-transform:uppercase;letter-spacing:.06em;color:#365b79;margin:0 0 1mm}
-.pm-sheet .pms-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:9pt}
-.pm-sheet .pms-muted{font-size:8pt;color:#5b7387;margin:1mm 0}
-.pm-sheet .pms-tasklist{list-style:none;margin:1.5mm 0 0;padding:0}
-.pm-sheet .pms-tasklist li{display:flex;gap:2mm;align-items:flex-start;margin:0 0 1.2mm;font-size:8.6pt}
-.pm-sheet .pms-box{display:inline-block;flex:none;width:4mm;height:4mm;border:1.2px solid #333;border-radius:.6mm;vertical-align:-.6mm}
-.pm-sheet .pms-materials{width:100%;border-collapse:collapse;font-size:8.4pt;margin-top:1mm}
-.pm-sheet .pms-materials th{text-align:left;font-size:6.8pt;text-transform:uppercase;letter-spacing:.04em;color:#365b79;border-bottom:1px solid #9fbfd6;padding:1mm}
-.pm-sheet .pms-materials td{border-bottom:1px solid #e2ebf2;padding:1.2mm 1mm;vertical-align:top}
-.pm-sheet .pms-materials td.c{width:6mm;text-align:center}
-.pm-sheet .pms-validate{border-top:1px dashed #9fbfd6;margin-top:2mm;padding-top:2mm;break-inside:avoid-page}
-.pm-sheet .pms-validate>strong{font-size:8pt;text-transform:uppercase;letter-spacing:.06em;color:#365b79}
-.pm-sheet .pms-checks{display:flex;flex-wrap:wrap;gap:1.5mm 6mm;font-size:8.4pt;margin:1.5mm 0}
-.pm-sheet .pms-check{display:inline-flex;align-items:center;gap:1.5mm}
-.pm-sheet .pms-obs{font-size:8.4pt;margin-top:1.5mm}
-.pm-sheet .pms-line{display:inline-block;min-width:60mm;border-bottom:1px solid #333;height:4mm;vertical-align:-1mm}
-.pm-sheet .pms-foot{display:flex;gap:10mm;margin-top:6mm;font-size:8pt;break-inside:avoid-page;flex-wrap:wrap}
-.pm-sheet .pms-foot>div{flex:1;min-width:60mm}.pm-sheet .pms-foot .pms-line{display:block;margin-top:6mm;min-width:0;width:100%}
-.pm-sheet .pms-foot small{flex-basis:100%;font-size:7pt;color:#5b7387;border-top:1px solid #d5e5f1;padding-top:2mm;margin-top:2mm}
-@media print{@page{size:A4;margin:12mm}.pm-sheet .pms-item{break-inside:auto}.pm-sheet .pms-item-head,.pm-sheet .pms-fields,.pm-sheet .pms-validate,.pm-sheet .pms-foot{break-inside:avoid-page}}
+/* ---------- Mantenimientos Hoy · hoja compacta PE03 y cierre guiado ---------- */
+let pmDailyReturn = null;
+let pmDailyCfg = { date: '', freq: 'all', targetKey: 'all', operator: 'all', operarioText: '', operarioTouched: false, pendingOnly: false, showNotes: false, tab: 'work' };
+let pmDailyRendered = { key: '', data: null, meta: null, pagesHTML: '', pages: 0 };
+let pmDailyLastRecord = '';
+let pmDailyToolbarKey = '';
+let pmDailyWatchStarted = false;
+
+function pmNormTxt(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); }
+function pmShortMachine(code) { const m = String(code || '').match(/^EQ0*(\d+)$/i); return m ? String(Number(m[1])) : String(code || '—'); }
+function pmShortSpare(code) { return String(code || '').replace(/^RP-/i, ''); }
+function pmFreqShort(freq, customDays) {
+  if (freq === 'custom') return customDays ? 'Cada ' + customDays + ' días' : 'Personalizado';
+  return (PM_FREQ[freq]?.label || 'Mantenimientos').split('·')[0].trim();
+}
+function pmDefaultAction(nombre) {
+  const n = pmNormTxt(nombre);
+  if (/greix|lubr|engras/.test(n)) return 'Engrasar / lubricar';
+  if (/netej|limpi/.test(n)) return 'Limpiar y retirar residuos';
+  if (/calibr/.test(n)) return 'Calibrar y verificar medida';
+  if (/substit|recanv|recamb|cambio|canvi/.test(n)) return 'Sustituir y comprobar';
+  if (/registre|registro|lectura|sacar/.test(n)) return 'Leer y registrar valores';
+  if (/comprov|inspec|verif/.test(n)) return 'Comprobar estado y funcionamiento';
+  if (/barrer|segur|alerg/.test(n)) return 'Revisar elementos de seguridad';
+  return 'Realizar mantenimiento previsto';
+}
+function pmPlanLines(p) {
+  const nombre = String(p?.nombre || '').trim(), src = String(p?.sourceType || '').trim();
+  const tasks = String(p?.tasks || '').trim();
+  let element = '', action = src;
+  if (src) {
+    element = tasks && tasks.endsWith(src) ? tasks.slice(0, tasks.length - src.length).trim() : tasks;
+    if (!element) element = nombre || 'Mantenimiento';
+  } else if (tasks) {
+    element = nombre || tasks.split(/\r?\n/)[0].trim(); action = tasks;
+  } else {
+    element = nombre || 'Mantenimiento'; action = pmDefaultAction(nombre);
+  }
+  const notes = String(p?.notes || '').split(/\r?\n/).map(s => s.trim()).filter(s => s && !/^Tipo de trabajo \(origen\)\s*:/i.test(s) && s !== src).join('\n');
+  return { element, action, notes };
+}
+function pmPlanWorkText(p) {
+  const { element, action } = pmPlanLines(p), same = pmNormTxt(element) === pmNormTxt(p?.nombre);
+  const head = same ? element : [p?.nombre, element].filter(Boolean).join(' · ');
+  const lines = [head];
+  if (action && pmNormTxt(action) !== pmNormTxt(head) && !(same && pmNormTxt(action) === pmNormTxt(pmDefaultAction(p?.nombre)) && !p?.tasks && !p?.sourceType)) lines.push(action);
+  for (const t of ptTasks(p).slice(0, 8)) lines.push('• ' + t.label + (t.measure ? ' (' + t.measure + ')' : ''));
+  return lines.join('\n').slice(0, 600);
+}
+function pmIconByText(t) {
+  if (/barrer|segur|alerg/.test(t)) return 'safety';
+  if (/greix|lubr|engras/.test(t)) return 'lube';
+  if (/netej|limpi/.test(t)) return 'clean';
+  if (/calibr/.test(t)) return 'calib';
+  if (/substit|recanv|recamb/.test(t)) return 'replace';
+  if (/comprov|inspec|verif|regist|lectura|sacar/.test(t)) return 'check';
+  return '';
+}
+function pmTaskIconKind(p) {
+  const byName = pmIconByText(pmNormTxt(p?.nombre)); if (byName) return byName;
+  const src = pmNormTxt(p?.sourceType), byAll = pmIconByText(pmNormTxt(p?.nombre) + ' ' + src); if (byAll) return byAll;
+  if (/aceite|grasa|teflon|lubric|engras/.test(src)) return 'lube';
+  if (/sustitu|cambiar|canviar|canvia/.test(src)) return 'replace';
+  return 'check';
+}
+const PM_TASK_ICONS = {
+  lube: { color: '#b91c1c', title: 'Engrase / lubricación', svg: '<path d="M3 10h11l3 3v6H3z"/><path d="M14 10V7h3l3 3"/><path d="M6 10V6h5v4"/><path d="M19.5 3.8c.9 1.1 1.4 1.9 1.4 2.5a1.4 1.4 0 0 1-2.8 0c0-.6.5-1.4 1.4-2.5z" fill="currentColor" stroke="none"/>' },
+  clean: { color: '#0f766e', title: 'Limpieza', svg: '<path d="M9 3h5v4H9z"/><path d="M10 7v3l-3 3v8h9v-8l-3-3V7"/><path d="M14 4l4-1M14 6l5 1M7 15h9"/>' },
+  calib: { color: '#1d4ed8', title: 'Calibración / medida', svg: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l5-5M12 12l2-2M7 9h2M15 15h2"/>' },
+  replace: { color: '#15803d', title: 'Sustitución / recambio', svg: '<path d="M20 8H6l3.5-3.5M4 16h14l-3.5 3.5"/>' },
+  safety: { color: '#6d28d9', title: 'Seguridad', svg: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.3 2.3 4.7-4.8"/>' },
+  check: { color: '#334155', title: 'Comprobación', svg: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>' }
+};
+function pmTaskIcon(p) {
+  const d = PM_TASK_ICONS[pmTaskIconKind(p)] || PM_TASK_ICONS.check;
+  return `<svg class="pe03-ico" viewBox="0 0 24 24" fill="none" stroke="${d.color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:${d.color}" aria-hidden="true"><title>${esc(d.title)}</title>${d.svg}</svg>`;
+}
+
+const PM_DAILY_CSS = `
+.pe03-page{box-sizing:border-box!important;position:relative;width:210mm;height:296.8mm;padding:6.5mm 6.5mm 12.4mm 6.5mm;background:#fff!important;color:#111!important;font-family:Arial,Helvetica,sans-serif!important;font-weight:400;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pe03-page *{box-sizing:border-box!important}
+.pe03-page table{margin:0;border-radius:0;box-shadow:none;font-family:Arial,Helvetica,sans-serif!important}
+.pe03-page tbody{display:table-row-group}
+.pe03-page table.pe03-head,.print-area .pe03-page table.pe03-head{width:100%!important;border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;border:0.35mm solid #333!important}
+.pe03-page table.pe03-head>tbody>tr>td,.print-area .pe03-page table.pe03-head td{padding:0!important;border:0.35mm solid #333!important;vertical-align:middle!important;background:#fff!important;color:#111!important;font-weight:400!important;text-transform:none!important;letter-spacing:normal!important}
+.pe03-page td.pe03-logo{width:23mm!important;height:17.4mm!important;text-align:center!important}
+.pe03-brand{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;max-width:21mm}
+.pe03-brand b{font-size:10.5pt;font-weight:800;letter-spacing:.12em;color:#16334d;white-space:nowrap}
+.pe03-brand b i{font-style:normal;color:#6d9412}
+.pe03-brand small{display:block;max-width:21mm;font-size:4.8pt;letter-spacing:.04em;color:#555;margin-top:1.1mm;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pe03-page td.pe03-title{text-align:center!important;font-size:22pt!important;font-weight:400!important;letter-spacing:.02em!important;line-height:1.05;padding:0 2mm!important;overflow-wrap:anywhere;text-transform:uppercase!important}
+.pe03-page td.pe03-meta,.print-area .pe03-page td.pe03-meta{width:49.5mm!important;padding:0!important}
+.pe03-page table.pe03-meta-rows,.print-area .pe03-page table.pe03-meta-rows{width:100%!important;height:17.4mm!important;border-collapse:collapse!important;table-layout:fixed!important;margin:0!important;border:0!important}
+.pe03-page table.pe03-meta-rows td,.print-area .pe03-page table.pe03-meta-rows td{border:0!important;border-bottom:0.25mm solid #444!important;padding:0 1.3mm!important;font-size:6.8pt!important;font-weight:400!important;height:5.8mm!important;vertical-align:middle!important;color:#111!important;background:#fff!important;white-space:nowrap!important;overflow:hidden!important;text-align:left!important}
+.pe03-page table.pe03-meta-rows tr:last-child td,.print-area .pe03-page table.pe03-meta-rows tr:last-child td{border-bottom:0!important}
+.pe03-meta-lbl{display:inline-block;width:14.5mm;color:#222;font-weight:400;vertical-align:bottom}
+.pe03-meta-val{display:inline-block;max-width:31.5mm;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-weight:700}
+.pe03-page table.pe03-body,.print-area .pe03-page table.pe03-body{width:calc(100% - 23mm)!important;margin:1mm 0 0 23mm!important;border-collapse:collapse!important;table-layout:fixed!important;font-size:7.2pt!important;line-height:1.22;color:#111!important;border:0!important}
+.pe03-page .pe03-body td,.print-area .pe03-page .pe03-body td{padding:0;vertical-align:middle;border:0;color:#111!important;background:transparent!important;font-weight:400!important;text-transform:none!important;letter-spacing:normal!important;text-align:left!important}
+.pe03-c-el{width:22%}.pe03-c-ac{width:48%}.pe03-c-ma{width:24.5%}.pe03-c-ck{width:5.5%}
+.pe03-page .pe03-body .pe03-mhead td,.print-area .pe03-page .pe03-body .pe03-mhead td{height:4.1mm!important;background:#fff28c!important;border:0.25mm solid #555!important;font-size:8.6pt!important;font-weight:700!important;padding:0.2mm 1.2mm!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;vertical-align:middle!important;color:#111!important}
+.pe03-mnum{display:inline-block;width:14.5mm;vertical-align:baseline;overflow:hidden;white-space:nowrap}
+.pe03-mname{vertical-align:baseline}
+.pe03-mfreq{float:right;font-size:6.2pt;font-weight:600;color:#444;letter-spacing:.02em;margin-left:2mm}
+.pe03-page .pe03-body .pe03-row td,.print-area .pe03-page .pe03-body .pe03-row td{height:4.55mm!important;padding:0.55mm 1.2mm 0.45mm 1.2mm!important;border:0!important;border-bottom:0.15mm solid #e5e5e5!important;font-size:7.2pt!important;overflow-wrap:anywhere;vertical-align:middle!important;color:#111!important;background:#fff!important}
+.pe03-page .pe03-body .pe03-row.pe03-sub td,.print-area .pe03-page .pe03-body .pe03-row.pe03-sub td{font-size:6.9pt!important;color:#222!important;height:4.3mm!important}
+.pe03-el{font-weight:400!important}
+.pe03-note{display:block;font-size:6.2pt;color:#444;line-height:1.2;white-space:pre-wrap}
+.pe03-mat{display:flex;align-items:center;gap:1.2mm;min-width:0}
+.pe03-ico{width:3.7mm;height:3.7mm;flex:0 0 3.7mm;display:block}
+.pe03-mat-code{font-size:6.7pt;overflow-wrap:anywhere;line-height:1.15}
+.pe03-page .pe03-body td.pe03-ck,.print-area .pe03-page .pe03-body td.pe03-ck{text-align:center!important;padding:0.4mm 0.5mm!important}
+.pe03-box{display:inline-grid;place-items:center;width:3.5mm;height:3.5mm;border:0.28mm solid #333;background:#fff;font-size:7pt;font-weight:800;line-height:1;color:#15803d;vertical-align:middle}
+.pe03-box svg{width:2.9mm;height:2.9mm;display:block}
+.pe03-box.done{background:#eaf6ef;border-color:#15803d}
+.pe03-box.issue{background:#fff5e5;border-color:#a9691b;color:#a9691b}
+.pe03-foot{position:absolute;left:0;right:0;bottom:4.2mm;text-align:center;font-size:7.4pt;color:#222}
+@media screen{.pmd-preview .pe03-page{margin:0 auto 14px;box-shadow:0 4px 18px rgba(15,35,55,.2);border:1px solid #cbd5e1}}
 `;
-function pmDaySheetItems(iso){
-  if(!pmDateOK(iso))return [];
-  return pmOccurrences(iso,iso,pmCalPlans()).slice().sort((a,b)=>String(a.target?.codigo||'').localeCompare(String(b.target?.codigo||''))||String((a.record?.plan||a.plan).codigo).localeCompare(String((b.record?.plan||b.plan).codigo)));
+const PM_DAILY_PRINT_CSS = PM_DAILY_CSS + `
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{margin:0!important;padding:0!important;width:210mm!important;background:#fff!important}
+  .print-area{display:block!important;width:210mm!important;margin:0!important;padding:0!important;font-family:Arial,Helvetica,sans-serif!important;font-size:7.2pt!important;color:#111!important}
+  .pe03-page{margin:0!important;border:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
+  .pe03-page:last-child{break-after:auto;page-break-after:auto}
 }
-function pmSheetCheck(label){return `<span class="pms-check"><span class="pms-box"></span>${esc(label)}</span>`;}
-function pmDaySheetHTML(iso){
-  if(!pmDateOK(iso))return '';
-  const items=pmDaySheetItems(iso);
-  if(!items.length)return '';
-  const targetKey=pmCalendarTarget(),scope=targetKey==='all'?'Todos los equipos':pmTargetLabel(pmTarget(targetKey));
-  const stamp=now(),pending=items.filter(x=>!x.record).length,done=items.length-pending;
-  const blocks=items.map((x,index)=>{
-    const p=x.record?.plan||x.plan,target=x.target||pmCurrentTarget(p),checks=ptTasks(p),mats=pmMaterials(p),machine=target?.machineId?getMachine(target.machineId):null,parent=machine?mqParent(machine):null;
-    const tasks=p.tasks?`<div class="pms-pre">${esc(p.tasks)}</div>`:'<p class="pms-muted">Sin instrucciones adicionales.</p>';
-    const checksHTML=checks.length?`<ul class="pms-tasklist">${checks.map(t=>`<li><span class="pms-box"></span><span><strong>${esc(t.label)}</strong>${t.measure?` <em>(${esc(t.measure)})</em>`:''}</span></li>`).join('')}</ul>`:'';
-    const matsHTML=mats.length?`<table class="pms-materials"><thead><tr><th></th><th>Artículo</th><th>Cantidad</th><th>Uso / instrucciones</th></tr></thead><tbody>${mats.map(r=>`<tr><td class="c"><span class="pms-box"></span></td><td><strong>${esc(r.codigo)}</strong> · ${esc(r.nombre)}</td><td>${esc(pmMaterialQuantity(r))}</td><td>${esc(r.notes||'')}</td></tr>`).join('')}</tbody></table>`:'<p class="pms-muted">Sin material previsto. Material utilizado: ______________________________________________</p>';
-    return `<section class="pms-item"><div class="pms-item-head"><span class="pms-num">${index+1}</span><div class="pms-eq"><strong>${esc(target?.codigo||'—')} · ${esc(target?.nombre||'Equipo no disponible')}</strong>${parent?`<small>${esc(parent.codigo)} · ${esc(parent.nombre)} › componente</small>`:''}</div><span class="pms-freq">${esc(pmFrequency(p))}</span></div><div class="pms-fields"><span><b>Plan:</b> ${esc(p.codigo)} · ${esc(p.nombre)}</span><span><b>Responsable:</b> ${esc(p.responsible||'Por asignar')}</span><span><b>Duración:</b> ${p.minutes!=null?esc(p.minutes)+' min':'—'}</span><span><b>Estado:</b> ${esc(PM_STATUS[x.status]?.[0]||x.status)}</span></div><div class="pms-block"><h4>Trabajo a realizar</h4>${tasks}${checksHTML}</div><div class="pms-block"><h4>Material a utilizar</h4>${matsHTML}</div><div class="pms-validate"><strong>Validación</strong><div class="pms-checks">${pmSheetCheck('Realizado')}${pmSheetCheck('Sin incidencias')}${pmSheetCheck('Con incidencia')}${pmSheetCheck('No realizado / aplazado')}<span class="pms-check">Hora inicio: ______</span><span class="pms-check">Hora fin: ______</span><span class="pms-check">Operario: ______________________</span><span class="pms-check">Firma: ______________________</span></div><div class="pms-obs">Observaciones / incidencias: <span class="pms-line"></span></div></div></section>`;
+`;
+const PM_BOX_CHECK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6.4l2.4 2.4 5.2-5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function pmDailyPlansBase(cfg) {
+  const tk = cfg.targetKey || 'all', t = tk !== 'all' ? pmTarget(tk) : null, scope = tk !== 'all' && t?.kind === 'machine' ? mqAggregateIds(getMachine(t.id)) : null;
+  return pmDB().plans.filter(p => {
+    if (tk !== 'all') {
+      if (scope) { const pt = pmTarget(p.targetKey); if (!(pt?.kind === 'machine' ? scope.includes(pt.id) : p.targetKey === tk)) return false; }
+      else if (p.targetKey !== tk) return false;
+    }
+    return pmFreqMatch(p, cfg.freq || 'all');
+  });
+}
+function pmDailyOpMatch(responsible, opFilter) {
+  const r = String(responsible || '').trim();
+  if (!opFilter || opFilter === 'all') return true;
+  if (opFilter === '__none__') return !r;
+  return pmNormTxt(r) === pmNormTxt(opFilter);
+}
+function pmDailyData(cfg) {
+  const iso = pmDateOK(cfg.date) ? cfg.date : today(), plans = pmDailyPlansBase(cfg), baseItems = pmOccurrences(iso, iso, plans);
+  const opCounts = new Map(); let unassigned = 0;
+  baseItems.forEach(x => { const r = String(x.plan.responsible || '').trim(); if (r) opCounts.set(r, (opCounts.get(r) || 0) + 1); else unassigned++; });
+  const allOps = [...new Set([...pmDB().plans.map(p => String(p.responsible || '').trim()), ...opCounts.keys()].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+  const opFilter = cfg.operator || 'all';
+  const filtered = baseItems.filter(x => pmDailyOpMatch(x.plan.responsible, opFilter));
+  const items = (cfg.pendingOnly ? filtered.filter(x => !x.record) : filtered).slice().sort((a, b) => {
+    const pa = a.record?.plan || a.plan, pb = b.record?.plan || b.plan;
+    return String(a.target?.nombre || '').localeCompare(String(b.target?.nombre || ''), 'es', { numeric: true, sensitivity: 'base' }) || String(pa.codigo).localeCompare(String(pb.codigo));
+  });
+  const respSet = [...new Set(filtered.map(x => String(x.plan.responsible || '').trim()).filter(Boolean))];
+  const defaultOperario = opFilter !== 'all' && opFilter !== '__none__' ? (allOps.find(n => pmNormTxt(n) === pmNormTxt(opFilter)) || opFilter) : (respSet.length === 1 ? respSet[0] : '');
+  const groupsMap = new Map(), allFreqs = new Set(); let rowCount = 0;
+  for (const x of items) {
+    const p = x.record?.plan || x.plan, t = x.target || pmCurrentTarget(p), key = p.targetKey || t?.codigo || '—';
+    allFreqs.add(p.frequency);
+    if (!groupsMap.has(key)) groupsMap.set(key, { key, target: t, num: pmShortMachine(t?.codigo), name: String(t?.nombre || 'Equipo no disponible').toUpperCase(), ubicacion: t?.ubicacion || '', items: [], rows: [], freqSet: new Set() });
+    const g = groupsMap.get(key); g.items.push(x); g.freqSet.add(p.frequency);
+    const lines = pmPlanLines(p), mats = pmMaterials(p), checks = ptTasks(p), part = pmOriginPart(x.planId, x.due), icon = pmTaskIcon(p);
+    const matText = mats.map(m => pmShortSpare(m.codigo) + (m.quantity != null ? ' ' + new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 }).format(m.quantity) + (m.unit || '') : '')).join(' · ');
+    const rowBase = { occ: x, plan: p, part, icon };
+    if (checks.length && !p.tasks && !p.sourceType) {
+      checks.forEach((c, ci) => { g.rows.push({ ...rowBase, element: c.label, action: c.measure ? 'Valor / criterio: ' + c.measure : 'Comprobación verificada', matText: ci === 0 ? matText : '', notes: ci === 0 ? lines.notes : '', isCheck: true }); rowCount++; });
+    } else {
+      g.rows.push({ ...rowBase, element: lines.element, action: lines.action, matText, notes: lines.notes, isCheck: false }); rowCount++;
+      checks.forEach(c => { g.rows.push({ ...rowBase, element: '↳ ' + c.label, action: c.measure ? 'Valor / criterio: ' + c.measure : 'Comprobación verificada', matText: '', notes: '', isCheck: true }); rowCount++; });
+    }
+  }
+  const groups = [...groupsMap.values()];
+  groups.forEach(g => { g.freqShort = [...g.freqSet].map(f => { const pl = g.items.find(x => (x.record?.plan || x.plan).frequency === f)?.plan; return pmFreqShort(f, pl?.customDays); }).join(' · '); });
+  const customPlan = items.find(x => (x.record?.plan || x.plan).frequency === 'custom')?.plan || plans.find(p => p.frequency === 'custom');
+  const title = cfg.freq && cfg.freq !== 'all' ? pmFreqShort(cfg.freq, customPlan?.customDays) : allFreqs.size === 1 ? pmFreqShort([...allFreqs][0], customPlan?.customDays) : 'Mantenimientos';
+  const mixedFreq = (!cfg.freq || cfg.freq === 'all') && allFreqs.size > 1;
+  const doneFiltered = filtered.filter(x => x.record).length, openParts = filtered.filter(x => { const pt = pmOriginPart(x.planId, x.due); return pt && !pmFinished(pt) && !x.record; }).length;
+  const latePlans = plans.filter(p => { const n = pmNextPending(p); return n && n < today(); }).length;
+  const dd = iso.slice(8, 10), mm = iso.slice(5, 7), yy = iso.slice(2, 4);
+  const meta = {
+    title: String(title || 'Mantenimientos').toUpperCase(), mixedFreq, iso, dateShort: `${dd}/${mm}/${yy}`,
+    operario: cfg.operarioTouched ? String(cfg.operarioText || '').trim() : defaultOperario,
+    planta: state.perfil.planta || state.perfil.empresa || 'Mantenimiento',
+    showNotes: Boolean(cfg.showNotes)
+  };
+  return { iso, plans, baseItems, filtered, items, groups, rowCount, allOps, opCounts, unassigned, opFilter, defaultOperario, meta, doneFiltered, openParts, latePlans };
+}
+
+function pmDailyHeadHTML(meta) {
+  return `<table class="pe03-head"><colgroup><col style="width:23mm"><col><col style="width:49.5mm"></colgroup><tbody><tr><td class="pe03-logo"><span class="pe03-brand"><b>GEMAO<i>.</i></b><small>${esc(meta.planta)}</small></span></td><td class="pe03-title">${esc(meta.title)}</td><td class="pe03-meta"><table class="pe03-meta-rows"><tbody><tr><td><span class="pe03-meta-lbl">MANT.</span><span class="pe03-meta-val">PE03</span></td></tr><tr><td><span class="pe03-meta-lbl">Operario:</span><span class="pe03-meta-val">${esc(meta.operario)}</span></td></tr><tr><td><span class="pe03-meta-lbl">Fecha:</span><span class="pe03-meta-val">${esc(meta.dateShort)}</span></td></tr></tbody></table></td></tr></tbody></table>`;
+}
+function pmDailyGroupHTML(g, meta, rows = g.rows, cont = false) {
+  const freqTag = meta.mixedFreq ? `<span class="pe03-mfreq">${esc(g.freqShort)}</span>` : '';
+  const head = `<tr class="pe03-mhead"><td colspan="4"><span class="pe03-mnum">${esc(g.num)}</span><span class="pe03-mname">${esc(g.name)}${cont ? ' (cont.)' : ''}</span>${freqTag}</td></tr>`;
+  const body = rows.map(r => {
+    const st = r.occ.status, box = st === 'done' ? `<span class="pe03-box done">${PM_BOX_CHECK}</span>` : st === 'issue' ? '<span class="pe03-box issue">!</span>' : '<span class="pe03-box"></span>';
+    const note = meta.showNotes && r.notes ? `<span class="pe03-note">${esc(r.notes)}</span>` : '';
+    const mat = r.matText ? `<div class="pe03-mat">${r.icon}<span class="pe03-mat-code">${esc(r.matText)}</span></div>` : `<div class="pe03-mat">${r.icon}</div>`;
+    return `<tr class="pe03-row${r.isCheck ? ' pe03-sub' : ''}"><td class="pe03-el">${esc(r.element)}</td><td>${esc(r.action)}${note}</td><td>${mat}</td><td class="pe03-ck">${box}</td></tr>`;
   }).join('');
-  return `<article class="pm-sheet"><header class="pms-head"><div><div class="pms-brand">GEMAO<span>.</span></div><div class="pms-company">${esc(state.perfil.empresa||'Instalación')}<br>${esc(state.perfil.planta||plant())}</div></div><div class="pms-title"><h1>Hoja diaria de mantenimiento</h1><div class="pms-date">${esc(fmtD(iso,true))} · ${esc(cap(fmtW(iso)))}</div><div class="pms-scope"><b>Alcance:</b> ${esc(scope)} · <b>Periodicidad:</b> ${esc(pmFreqLabel(ui.calFreq))}</div></div><div class="pms-meta">Generado: ${esc(new Date(stamp).toLocaleString(LOCALE))}<br>${items.length} actuación(es)<br>${pending} pendiente(s) · ${done} realizada(s)</div></header><div class="pms-note">Hoja de trabajo para imprimir. Marca las casillas con bolígrafo al ejecutar cada tarea. Es una previsión: no sustituye al parte de trabajo ni registra la realización en GEMAO.</div><div class="pms-list">${blocks}</div><div class="pms-foot"><div><b>Técnico / operario</b><span class="pms-line"></span></div><div><b>Responsable de mantenimiento</b><span class="pms-line"></span></div><small>GEMAO · ${esc(state.perfil.empresa||'')} · Hoja generada el ${esc(fmtD(today()))}</small></div></article>`;
+  return `<tbody class="pe03-machine">${head}${body}</tbody>`;
 }
-function pmPrintDaySheet(iso){
-  const html=pmDaySheetHTML(iso||today());
-  if(!html){toast('Sin previsiones para la hoja','Ese día no tiene mantenimientos previstos con el equipo y la periodicidad seleccionados.','info');return;}
-  const area=document.getElementById('printArea');if(!area)return;
-  area.innerHTML='<style>'+PM_SHEET_CSS+'</style>'+html;
+function pmDailyPaginate(data) {
+  if (!data.groups.length) return { pagesHTML: '', pages: 0 };
+  let styleEl = document.getElementById('pe03SharedCss');
+  if (!styleEl) { styleEl = document.createElement('style'); styleEl.id = 'pe03SharedCss'; styleEl.textContent = PM_DAILY_CSS; document.head.appendChild(styleEl); }
+  let host = document.getElementById('pe03Measure');
+  if (!host) { host = document.createElement('div'); host.id = 'pe03Measure'; host.setAttribute('aria-hidden', 'true'); host.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;visibility:hidden;pointer-events:none;z-index:-1;'; document.body.appendChild(host); }
+  host.innerHTML = '';
+  const pxPerMm = (host.getBoundingClientRect().width || 793.7) / 210, reserve = Math.ceil(pxPerMm * 12.6);
+  const parseTbody = html => { const t = document.createElement('table'); t.innerHTML = html; return t.firstElementChild; };
+  const usedHeight = c => c.table.getBoundingClientRect().height;
+  const newPage = () => {
+    const page = document.createElement('div'); page.className = 'pe03-page';
+    page.innerHTML = pmDailyHeadHTML(data.meta) + '<table class="pe03-body"><colgroup><col class="pe03-c-el"><col class="pe03-c-ac"><col class="pe03-c-ma"><col class="pe03-c-ck"></colgroup></table>';
+    host.appendChild(page);
+    const pr = page.getBoundingClientRect(), table = page.querySelector('.pe03-body'), top = table.getBoundingClientRect().top - pr.top;
+    return { page, table, top, avail: Math.floor(pr.height - top - reserve), groups: 0 };
+  };
+  let cur = newPage(); const pages = [cur];
+  for (const g of data.groups) {
+    const full = parseTbody(pmDailyGroupHTML(g, data.meta));
+    cur.table.appendChild(full);
+    let used = usedHeight(cur);
+    if (used > cur.avail && cur.groups > 0) { cur.table.removeChild(full); cur = newPage(); pages.push(cur); cur.table.appendChild(full); used = usedHeight(cur); }
+    if (used <= cur.avail) { cur.groups++; continue; }
+    const allRows = [...full.querySelectorAll('tr.pe03-row')];
+    cur.table.removeChild(full);
+    let idx = 0, cont = false;
+    while (idx < allRows.length && pages.length < 300) {
+      if (cur.groups > 0) { cur = newPage(); pages.push(cur); }
+      const partTb = parseTbody(pmDailyGroupHTML({ ...g, rows: [] }, data.meta, [], cont));
+      cur.table.appendChild(partTb);
+      while (idx < allRows.length) {
+        const tr = allRows[idx]; partTb.appendChild(tr);
+        if (usedHeight(cur) > cur.avail && partTb.querySelectorAll('tr.pe03-row').length > 1) { partTb.removeChild(tr); break; }
+        idx++;
+      }
+      cur.groups++; cont = true;
+    }
+  }
+  pages.forEach((p, i) => p.page.insertAdjacentHTML('beforeend', `<div class="pe03-foot">Página ${i + 1} de ${pages.length}</div>`));
+  const pagesHTML = host.innerHTML; host.innerHTML = '';
+  return { pagesHTML, pages: pages.length };
+}
+function pmDailyCompute(force = false) {
+  const data = pmDailyData(pmDailyCfg);
+  const stamp = state.savedAt || '', maxPart = state.parts.reduce((m, p) => p.actualizado > m ? p.actualizado : m, '');
+  const key = JSON.stringify([data.iso, pmDailyCfg.freq, pmDailyCfg.targetKey, data.opFilter, pmDailyCfg.pendingOnly, pmDailyCfg.showNotes, data.meta.operario, data.meta.planta, pmCount(), state.parts.length, maxPart, stamp]);
+  if (!force && pmDailyRendered.key === key && pmDailyRendered.data) return pmDailyRendered;
+  const pg = pmDailyPaginate(data);
+  pmDailyRendered = { key, data, meta: data.meta, pagesHTML: pg.pagesHTML, pages: pg.pages };
+  return pmDailyRendered;
+}
+
+function pmDailyNeighborDate(cfg, dir) {
+  const plans = pmDailyPlansBase(cfg).filter(p => pmDailyOpMatch(p.responsible, cfg.operator));
+  if (!plans.length) return '';
+  const step = dir < 0 ? -1 : 1; let cursor = addDaysFrom(cfg.date, step);
+  for (let k = 0; k < 14; k++) {
+    if (!pmDateOK(cursor)) break;
+    const end = addDaysFrom(cursor, step * 366);
+    if (!pmDateOK(end)) break;
+    const from = step > 0 ? cursor : end, to = step > 0 ? end : cursor;
+    if (from < '1900-01-01' || to > '9999-12-31') break;
+    const occ = pmOccurrences(from, to, plans);
+    if (occ.length) return step > 0 ? occ[0].due : occ[occ.length - 1].due;
+    cursor = addDaysFrom(end, step);
+  }
+  return '';
+}
+
+function pmDailyWorkRowHTML(x) {
+  const p = x.record?.plan || x.plan, r = x.record, part = pmOriginPart(x.planId, x.due), lines = pmPlanLines(p), mats = pmMaterials(p), checks = ptTasks(p);
+  const matChips = mats.map(m => `<span class="pmd-chip">${esc(pmShortSpare(m.codigo))}${m.quantity != null ? ' · ' + esc(pmMaterialQuantity(m)) : ''}</span>`).join('');
+  const sub = [`<span class="mono">${esc(p.codigo)}</span>`, matChips, checks.length ? `<span class="pmd-chip">${checks.length} comprobación(es)</span>` : ''].filter(Boolean).join('');
+  let stateHTML = '', actionHTML = '';
+  if (r) {
+    const isIssue = r.result === 'issue';
+    stateHTML = `<span class="wa-badge ${isIssue ? 'warn' : 'ok'}"><i></i>${isIssue ? 'Con incidencia' : 'Realizado'} · ${esc(r.code)}</span>`;
+    actionHTML = `<button type="button" class="btn btn-ghost btn-xs" data-pm="daily-record" data-id="${esc(r.id)}">Ver registro</button>${part || r.partId ? `<button type="button" class="btn btn-ghost btn-xs" data-pm="daily-part" data-id="${esc(part?.id || r.partId)}">${esc(part?.codigo || 'Parte')}</button>` : ''}`;
+  } else if (part && !pmFinished(part)) {
+    stateHTML = `<span class="wa-badge warn"><i></i>${esc(part.codigo)} · ${esc(part.estado)}</span>`;
+    actionHTML = `<button type="button" class="btn btn-dark btn-xs" data-pm="daily-work" data-id="${esc(x.planId)}" data-due="${esc(x.due)}">${ico('file')}Abrir y cerrar parte</button>`;
+  } else if (part) {
+    stateHTML = `<span class="wa-badge neutral"><i></i>${esc(part.codigo)} finalizado</span>`;
+    actionHTML = `<button type="button" class="btn btn-lime btn-xs" data-pm="daily-work" data-id="${esc(x.planId)}" data-due="${esc(x.due)}">${ico('check-circle')}Confirmar realización</button>`;
+  } else if (pmCurrentTarget(x.plan)?.machineId) {
+    stateHTML = x.due > today() ? `<span class="wa-badge neutral"><i></i>Prevista ${esc(pmDate(x.due))}</span>` : `<span class="wa-badge ${x.status === 'overdue' ? 'bad' : 'neutral'}"><i></i>${x.status === 'overdue' ? 'Vencida' : 'Pendiente'}</span>`;
+    actionHTML = `<button type="button" class="btn btn-lime btn-xs" data-pm="daily-work" data-id="${esc(x.planId)}" data-due="${esc(x.due)}">${ico('file')}Abrir parte y cerrar</button><button type="button" class="link-btn muted pmd-nopart" data-pm="daily-complete" data-id="${esc(x.planId)}" data-due="${esc(x.due)}" title="Registrar realización directa sin parte de trabajo">Sin parte</button>`;
+  } else {
+    stateHTML = `<span class="wa-badge neutral"><i></i>Pendiente</span>`;
+    actionHTML = `<button type="button" class="btn btn-lime btn-xs" data-pm="daily-complete" data-id="${esc(x.planId)}" data-due="${esc(x.due)}">Registrar realización</button>`;
+  }
+  const box = r ? (r.result === 'issue' ? '<span class="pe03-box issue">!</span>' : `<span class="pe03-box done">${PM_BOX_CHECK}</span>`) : '<span class="pe03-box"></span>';
+  return `<div class="pmd-row${r ? ' is-done' : ''}${r && pmDailyLastRecord === r.id ? ' is-new' : ''}" ${r ? `data-record-id="${esc(r.id)}"` : ''}><div class="pmd-row-box">${box}</div><div class="pmd-row-ico">${pmTaskIcon(p)}</div><div class="pmd-row-main"><div class="pmd-row-text"><strong>${esc(lines.element)}</strong><span>${esc(lines.action)}</span></div><div class="pmd-row-sub">${sub}</div></div><div class="pmd-row-state">${stateHTML}</div><div class="pmd-row-act">${actionHTML}</div></div>`;
+}
+function pmDailyWorkHTML(data, pages) {
+  const total = data.filtered.length, done = data.doneFiltered, pct = total ? Math.round(done * 100 / total) : 0;
+  if (!data.items.length) {
+    if (total > 0 && pmDailyCfg.pendingOnly) return `<div class="pm-empty pmd-empty"><div class="pm-empty-icon">${ico('check-circle')}</div><h2>Todo realizado en este día y filtro</h2><p>Las ${done} actuaciones previstas ya tienen su realización registrada. La próxima ocurrencia aparecerá en su fecha según la periodicidad de cada plan.</p><button type="button" class="btn btn-ghost" data-pm="daily-show-all">${ico('eye')}Mostrar también las realizadas</button></div>`;
+    const next = pmDailyNeighborDate(pmDailyCfg, 1), prev = pmDailyNeighborDate(pmDailyCfg, -1);
+    return `<div class="pm-empty pmd-empty"><div class="pm-empty-icon">${ico('calendar')}</div><h2>Sin mantenimientos previstos para este día</h2><p>No hay actuaciones programadas el <strong>${esc(pmDate(data.iso))}</strong> con la periodicidad, el equipo y el responsable elegidos.${data.latePlans && data.iso === today() ? `<br>Además hay <strong>${data.latePlans}</strong> plan(es) con fechas anteriores vencidas.` : ''}</p><div class="head-actions" style="justify-content:center">${prev ? `<button type="button" class="btn btn-ghost" data-pm="daily-goto" data-date="${esc(prev)}">‹ Anterior con plan (${esc(pmDate(prev))})</button>` : ''}${next ? `<button type="button" class="btn btn-lime" data-pm="daily-goto" data-date="${esc(next)}">${ico('calendar-check')}Ir al próximo día con plan (${esc(pmDate(next))})</button>` : ''}${data.latePlans ? `<button type="button" class="btn btn-ghost" data-pm="overdue">Ver atrasados (${data.latePlans})</button>` : ''}</div></div>`;
+  }
+  const lateNote = data.latePlans && data.iso === today() ? `<div class="pm-notice warn" style="margin-bottom:12px">${ico('alert')}<span>Hay <strong>${data.latePlans}</strong> plan(es) con fechas anteriores pendientes en este alcance. Esta hoja muestra lo previsto para el día elegido.</span><button type="button" class="btn btn-ghost btn-xs" data-pm="overdue">Ver atrasados</button></div>` : '';
+  const cards = data.groups.map(g => {
+    const gd = g.items.filter(x => x.record).length, allDone = gd === g.items.length;
+    return `<section class="pmd-machine${allDone ? ' is-done' : ''}"><header class="pmd-mhead"><span class="pmd-mnum">${esc(g.num)}</span><div class="pmd-mtitle"><strong>${esc(g.name)}</strong>${g.ubicacion ? `<small>${esc(g.ubicacion)}</small>` : ''}</div>${data.meta.mixedFreq ? `<span class="pmd-freq">${esc(g.freqShort)}</span>` : ''}<span class="pmd-mcount${allDone ? ' ok' : ''}">${gd}/${g.items.length}</span></header><div class="pmd-rows">${g.items.map(pmDailyWorkRowHTML).join('')}</div></section>`;
+  }).join('');
+  return `${lateNote}<div class="pmd-progress"><div class="pmd-progress-top"><strong>${done} de ${total} realizadas (${pct}%)</strong><span>${data.openParts ? data.openParts + ' parte(s) abierto(s) · ' : ''}${total - done} pendiente(s) · Papel: <b>${pages} página(s) A4</b></span></div><div class="pmd-bar"><i style="width:${pct}%"></i></div><p class="pmd-howto">Para dejar una tarea como finalizada: pulsa <b>«Abrir parte y cerrar»</b>, marca <b>Finalizado</b>, confirma y guarda; se abrirá la realización ya cumplimentada y al guardarla volverás aquí con la casilla marcada <b>✓</b> hasta la próxima ocurrencia.</p></div><div class="pmd-list">${cards}</div>`;
+}
+
+function pmDailyToolbarHTML(data, pages, prevDate, nextDate) {
+  const c = pmDailyCfg, pendCount = data.filtered.length - data.doneFiltered;
+  const opOpts = `<option value="all">Todos los responsables</option>` + data.allOps.map(n => `<option value="${esc(n)}" ${pmNormTxt(n) === pmNormTxt(c.operator) ? 'selected' : ''}>${esc(n)} (${data.opCounts.get(n) || 0})</option>`).join('') + `<option value="__none__" ${c.operator === '__none__' ? 'selected' : ''}>Sin asignar (${data.unassigned})</option>`;
+  const dlOps = [...new Set([...operatorSummary().map(o => o.nombre), ...data.allOps].filter(Boolean))].map(n => `<option value="${esc(n)}"></option>`).join('');
+  return `<div class="pmd-bar-top"><div class="pmd-datenav"><button type="button" class="btn btn-ghost btn-xs" data-pm="daily-nav" data-dir="-1" ${prevDate ? `title="Anterior con plan: ${esc(pmDate(prevDate))}"` : 'disabled'}>‹ Día ant.</button><input class="input" id="pmDailyDate" type="date" value="${esc(data.iso)}" min="1900-01-01" max="9999-12-31" aria-label="Fecha de la hoja"><button type="button" class="btn btn-ghost btn-xs" data-pm="daily-nav" data-dir="1" ${nextDate ? `title="Siguiente con plan: ${esc(pmDate(nextDate))}"` : 'disabled'}>Día sig. ›</button><button type="button" class="btn btn-ghost btn-xs" data-pm="daily-nav" data-dir="today" ${data.iso === today() ? 'disabled' : ''}>Hoy</button></div><div class="wa-tabs pmd-tabs" role="tablist" aria-label="Vista de la hoja del día"><button type="button" role="tab" aria-selected="${c.tab === 'work'}" class="${c.tab === 'work' ? 'active' : ''}" data-pm="daily-tab" data-tab="work">Trabajar y cerrar partes (${pendCount})</button><button type="button" role="tab" aria-selected="${c.tab === 'preview'}" class="${c.tab === 'preview' ? 'active' : ''}" data-pm="daily-tab" data-tab="preview">Vista previa A4 (${pages} pág.)</button></div></div><div class="pmd-filters"><div><label for="pmDailyFreq">Periodicidad</label><select class="select" id="pmDailyFreq">${pmFreqOptions(c.freq || 'all')}</select></div><div><label for="pmDailyTarget">Equipo / máquina</label><select class="select" id="pmDailyTarget">${pmTargetOptions(c.targetKey || 'all')}</select></div><div><label for="pmDailyOpFilter">Responsable (filtrar)</label><select class="select" id="pmDailyOpFilter">${opOpts}</select></div><div><label for="pmDailyOperario">Operario en la hoja impresa</label><input class="input" id="pmDailyOperario" type="text" maxlength="60" list="pmDailyOpList" placeholder="Vacío = rellenar a mano" value="${esc(data.meta.operario)}"><datalist id="pmDailyOpList">${dlOps}</datalist></div><div class="pmd-checks"><label class="wa-check"><input type="checkbox" id="pmDailyPending" ${c.pendingOnly ? 'checked' : ''}>Solo pendientes en papel</label><label class="wa-check"><input type="checkbox" id="pmDailyNotes" ${c.showNotes ? 'checked' : ''}>Incluir notas del plan</label></div></div>`;
+}
+
+function pmDailyRenderModal(forceToolbar = false) {
+  const modal = document.getElementById('pmDailyModal'); if (!modal) return;
+  const res = pmDailyCompute(true), { data, pages, pagesHTML } = res;
+  const sub = document.getElementById('pmDailySub');
+  if (sub) sub.textContent = `${cap(fmtW(data.iso))} · ${pmDate(data.iso)} · ${data.groups.length} máquina(s) · ${data.items.length} actuación(es)`;
+  const tkKey = JSON.stringify([data.iso, pmDailyCfg.freq, pmDailyCfg.targetKey, data.opFilter, data.allOps, data.opCounts.size, data.unassigned, pmDailyCfg.tab, data.filtered.length - data.doneFiltered, pages]);
+  if (forceToolbar || tkKey !== pmDailyToolbarKey || !document.getElementById('pmDailyToolbar').firstElementChild) {
+    pmDailyToolbarKey = tkKey;
+    const prevDate = pmDailyNeighborDate(pmDailyCfg, -1), nextDate = pmDailyNeighborDate(pmDailyCfg, 1);
+    document.getElementById('pmDailyToolbar').innerHTML = pmDailyToolbarHTML(data, pages, prevDate, nextDate);
+  }
+  const content = document.getElementById('pmDailyContent'), scrollTop = content.scrollTop;
+  if (pmDailyCfg.tab === 'preview') {
+    content.innerHTML = data.items.length ? `<div class="pmd-preview-wrap"><p class="pmd-preview-hint">Vista exacta del papel A4 (${pages} página${pages === 1 ? '' : 's'}). Las casillas ✓ verdes ya constan realizadas en GEMAO; las vacías se marcan con bolígrafo en planta.</p><div class="pmd-preview">${pagesHTML}</div></div>` : pmDailyWorkHTML(data, pages);
+  } else {
+    content.innerHTML = pmDailyWorkHTML(data, pages);
+    if (pmDailyLastRecord) {
+      const el = content.querySelector(`[data-record-id="${CSS.escape(pmDailyLastRecord)}"]`);
+      if (el) el.scrollIntoView({ block: 'center' });
+      pmDailyLastRecord = '';
+    } else content.scrollTop = scrollTop;
+  }
+  const info = document.getElementById('pmDailyPagesInfo');
+  if (info) info.textContent = data.items.length ? `${data.groups.length} máquina(s) · ${data.rowCount} línea(s) de trabajo · ${pages} página(s) A4` : 'Sin páginas que imprimir para este día y filtro';
+  const printBtn = document.getElementById('pmDailyPrintBtn'), htmlBtn = modal.querySelector('[data-pm="daily-html"]');
+  if (printBtn) { printBtn.disabled = !data.items.length; printBtn.innerHTML = ico('printer') + (data.items.length ? `Imprimir / PDF (${pages} pág.)` : 'Imprimir / PDF'); }
+  if (htmlBtn) htmlBtn.disabled = !data.items.length;
+}
+
+function pmDailyWatch() {
+  if (pmDailyWatchStarted || typeof MutationObserver === 'undefined') return; pmDailyWatchStarted = true;
+  let queued = false;
+  const check = () => { queued = false; if (!pmDailyReturn) return; if ($('#modalLayer')?.classList.contains('open') || $('#drawer')?.classList.contains('open')) return; pmDailyResume(); };
+  const schedule = () => { if (!pmDailyReturn || queued) return; queued = true; setTimeout(check, 30); };
+  const mo = new MutationObserver(schedule);
+  const ml = document.getElementById('modalLayer'), dr = document.getElementById('drawer');
+  if (ml) mo.observe(ml, { attributes: true, attributeFilter: ['class'] });
+  if (dr) mo.observe(dr, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('click', e => { if (!pmDailyReturn) return; const t = e.target.closest?.('[data-view],[data-new-part],.nav-item'); if (t && !t.closest('#pmDailyModal')) pmDailyReturn = null; }, true);
+}
+function pmDailyResume(recordId = '') {
+  const saved = pmDailyReturn; pmDailyReturn = null; if (!saved) return;
+  pmDailyModal({ cfg: saved, resetFilters: false, highlightRecord: recordId });
+}
+function pmDailyModal(opts = {}) {
+  pmDailyReturn = null; pmDailyToolbarKey = ''; pmDailyWatch();
+  if (opts.resetFilters !== false) {
+    pmDailyCfg.targetKey = opts.targetKey ?? (ui.view === 'calendar' ? (ui.calTarget || 'all') : 'all');
+    pmDailyCfg.freq = opts.freq ?? (ui.view === 'calendar' ? (ui.calFreq || 'all') : 'all');
+    pmDailyCfg.operator = opts.operator || 'all'; pmDailyCfg.operarioText = ''; pmDailyCfg.operarioTouched = false;
+    pmDailyCfg.pendingOnly = Boolean(opts.pendingOnly ?? false); pmDailyCfg.showNotes = Boolean(opts.showNotes ?? false);
+    pmDailyCfg.tab = opts.tab || 'work';
+  }
+  if (opts.date && pmDateOK(opts.date)) pmDailyCfg.date = opts.date;
+  if (!pmDateOK(pmDailyCfg.date)) pmDailyCfg.date = today();
+  if (opts.tab) pmDailyCfg.tab = opts.tab;
+  if (opts.cfg) Object.assign(pmDailyCfg, opts.cfg);
+  pmDailyLastRecord = opts.highlightRecord || '';
+  closeDrawer();
+  openModal(`<div class="modal pm-modal pm-wide pmd-modal" id="pmDailyModal" role="dialog" aria-modal="true" aria-labelledby="pmDailyTitle"><div class="modal-head"><span class="pm-modal-icon">${ico('calendar-check')}</span><div class="mh-main"><div class="mh-eyebrow">GEMAO · Mantenimientos Hoy · formato PE03</div><h2 id="pmDailyTitle">Mantenimientos del día</h2><p id="pmDailySub"></p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico('x')}</button></div><div class="modal-body pmd-body"><div class="pmd-toolbar" id="pmDailyToolbar"></div><div class="pmd-content" id="pmDailyContent"></div></div><div class="modal-foot pmd-foot"><span class="pmd-foot-info" id="pmDailyPagesInfo"></span><button type="button" class="btn btn-ghost" data-close>Cerrar</button><button type="button" class="btn btn-ghost" data-pm="daily-html">${ico('download')}Descargar HTML</button><button type="button" class="btn btn-lime" id="pmDailyPrintBtn" data-pm="daily-print">${ico('printer')}Imprimir / PDF</button></div></div>`);
+  pmDailyRenderModal(true);
+}
+
+function pmDailyDocument(res) {
+  const title = `Mantenimientos ${res.meta.title} ${res.meta.iso}`;
+  return `<!doctype html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{margin:0;background:#e2e8f0}@media print{body{background:#fff}}</style><style>${PM_DAILY_PRINT_CSS}</style><style>@media screen{.pe03-page{margin:14px auto;box-shadow:0 4px 18px rgba(15,35,55,.2)}}@media print{.pmd-doc-tools{display:none!important}}</style></head><body><div class="pmd-doc-tools" style="position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#152a3d;color:#fff;font:13px Arial,sans-serif"><button type="button" onclick="window.print()" style="padding:7px 14px;border:0;border-radius:6px;background:#c8ec8f;font-weight:700;cursor:pointer">Imprimir / Guardar como PDF (${res.pages} pág.)</button><span>${esc(title)} · Operario: ${esc(res.meta.operario || '—')}</span></div>${res.pagesHTML}</body></html>`;
+}
+function pmDailyPrintResult(res) {
+  if (!res || !res.data.items.length) { toast('Sin previsiones para imprimir', 'Ese día no tiene mantenimientos previstos con los filtros seleccionados.', 'info'); return; }
+  const area = document.getElementById('printArea'); if (!area) return;
+  area.innerHTML = '<style>' + PM_DAILY_PRINT_CSS + '</style>' + res.pagesHTML;
   window.print();
 }
+
+/* Compatibilidad con la antigua «Hoja del día»: ahora usa el formato compacto PE03. */
+function pmDaySheetItems(iso) {
+  if (!pmDateOK(iso)) return [];
+  return pmOccurrences(iso, iso, pmCalPlans()).slice().sort((a, b) => String(a.target?.nombre || '').localeCompare(String(b.target?.nombre || ''), 'es', { numeric: true }) || String((a.record?.plan || a.plan).codigo).localeCompare(String((b.record?.plan || b.plan).codigo)));
+}
+function pmDaySheetHTML(iso, opts = {}) {
+  const cfg = { date: pmDateOK(iso) ? iso : today(), freq: opts.freq || (ui.view === 'calendar' ? ui.calFreq : 'all') || 'all', targetKey: opts.targetKey || (ui.view === 'calendar' ? ui.calTarget : 'all') || 'all', operator: opts.operator || 'all', operarioText: opts.operarioText || '', operarioTouched: Boolean(opts.operarioText), pendingOnly: Boolean(opts.pendingOnly), showNotes: Boolean(opts.showNotes) };
+  const data = pmDailyData(cfg); if (!data.items.length) return '';
+  return pmDailyPaginate(data).pagesHTML;
+}
+function pmPrintDaySheet(iso) {
+  if (document.getElementById('pmDailyModal')) { pmDailyPrintResult(pmDailyCompute()); return; }
+  const cfg = { date: pmDateOK(iso) ? iso : today(), freq: (ui.view === 'calendar' ? ui.calFreq : 'all') || 'all', targetKey: (ui.view === 'calendar' ? ui.calTarget : 'all') || 'all', operator: 'all', operarioText: '', operarioTouched: false, pendingOnly: false, showNotes: false };
+  const data = pmDailyData(cfg); if (!data.items.length) { toast('Sin previsiones para la hoja', 'Ese día no tiene mantenimientos previstos con el equipo y la periodicidad seleccionados.', 'info'); return; }
+  pmDailyPrintResult({ data, meta: data.meta, ...pmDailyPaginate(data) });
+}
+
 function pmReportModal(targetKey=''){
   if(!pmDB().plans.length){toast('Crea primero un plan','El resumen reunirá las previsiones y las realizaciones de los equipos que programes.','info');return;}
   const selected=targetKey||pmUI.target,from=pmDateOK(pmUI.from)?pmUI.from:today().slice(0,7)+'-01',to=pmDateOK(pmUI.to)?pmUI.to:pmMonthEnd(today().slice(0,7));
@@ -4978,7 +5334,7 @@ function renderCalendar(){
 }
 function dayModal(iso){
   if(!pmDateOK(iso))return;const items=pmOccurrences(iso,iso,pmCalPlans()),ps=state.parts.filter(p=>p.fecha===iso&&pmCalMatchesMachine(p.maquinaId)),revs=state.machines.filter(m=>m.proximaRevision===iso&&pmCalMatchesMachine(m.id)),executions=pmCalRecords().filter(r=>r.performed===iso&&r.due!==iso),all=items.length+ps.length+revs.length+executions.length,targetKey=pmCalendarTarget();
-  pmModal({title:fmtD(iso,true),subtitle:cap(fmtW(iso))+' · '+items.length+' mantenimientos previstos · '+ps.length+' partes · '+(targetKey==='all'?'Todos los equipos':pmTargetLabel(pmTarget(targetKey))),wide:true,body:`${items.length?'<h3 class="pm-day-title">Mantenimientos por periodicidad</h3><div class="pm-day-plans">'+items.map(x=>`<div class="pm-day-plan"><div class="pm-day-plan-main"><strong>${esc(pmTargetLabel(x.target))}</strong><span>${esc(x.plan.codigo)} · ${esc(x.record?.plan.nombre||x.plan.nombre)}</span><small>${esc(pmFrequency(x.record?.plan||x.plan))}${x.record?' · Realizado: '+esc(pmDate(x.record.performed))+' · '+esc(x.record.operator):x.plan.responsible?' · '+esc(x.plan.responsible):''}</small></div>${pmPill(x.status)}<button type="button" class="btn ${x.record?'btn-ghost':'btn-lime'} btn-xs" data-pm="${x.record?'record':'complete'}" data-id="${esc(x.record?.id||x.plan.id)}" data-due="${esc(iso)}">${x.record?'Ver registro':'Registrar realización'}</button>${pmWorkButton(x.plan,x.due)}<button type="button" class="icon-btn sm" data-pm="plan-detail" data-id="${esc(x.plan.id)}" title="Ver plan" aria-label="Ver plan">${ico('eye')}</button></div>`).join('')+'</div>':''}${executions.length?'<h3 class="pm-day-title">Ejecuciones de otras fechas previstas</h3><div class="day-events">'+executions.map(r=>`<button type="button" class="day-event" data-pm="record" data-id="${esc(r.id)}"><span class="de-icon">${ico('check-circle')}</span><span class="de-main"><span class="de-t">${esc(r.plan.nombre)} · ${esc(r.target.codigo)}</span><span class="de-s">${esc(r.code)} · Prevista ${esc(pmDate(r.due))} · Real ${esc(pmDate(r.performed))}</span></span></button>`).join('')+'</div>':''}${ps.length?'<h3 class="pm-day-title">Partes de trabajo</h3><div class="day-events">'+ps.map(p=>`<button type="button" class="day-event" data-pm="open-part" data-id="${esc(p.id)}"><span class="de-icon">${ico('file')}</span><span class="de-main"><span class="de-t">${esc(p.descripcion)}</span><span class="de-s">${esc(p.codigo)} · ${esc(mqName(p.maquinaId))} · ${esc(p.estado)}</span></span></button>`).join('')+'</div>':''}${revs.length?'<h3 class="pm-day-title">Revisiones simples de la ficha</h3><div class="day-events">'+revs.map(m=>`<button type="button" class="day-event" data-edit-machine="${esc(m.id)}"><span class="de-icon">${ico('calendar')}</span><span class="de-main"><span class="de-t">${esc(m.nombre)}</span><span class="de-s">${esc(m.codigo)} · Próxima revisión simple; independiente de los planes periódicos.</span></span></button>`).join('')+'</div>':''}${!all?'<div class="pm-empty"><div class="pm-empty-icon">'+ico('calendar')+'</div><h2>Sin trabajos para este día y alcance</h2><p>Puedes crear un plan cuya primera fecha sea este día o registrar un parte.</p></div>':''}`,footer:`<button type="button" class="btn btn-ghost" data-close>Cerrar</button>${items.length?'<button type="button" class="btn btn-ghost" data-pm="day-sheet" data-date="'+esc(iso)+'">'+ico('printer')+'Hoja diaria PDF</button>':''}<button type="button" class="btn btn-ghost" data-new-part data-part-date="${esc(iso)}" ${targetKey!=='all'&&pmTarget(targetKey)?.machineId?'data-part-machine="'+esc(pmTarget(targetKey).machineId)+'"':''}>${ico('plus')}Nuevo parte</button><button type="button" class="btn btn-lime" data-pm="plan" data-date="${esc(iso)}" ${targetKey!=='all'?'data-target="'+esc(targetKey)+'"':''}>${ico('calendar-check')}Plan periódico desde este día</button>`});
+  pmModal({title:fmtD(iso,true),subtitle:cap(fmtW(iso))+' · '+items.length+' mantenimientos previstos · '+ps.length+' partes · '+(targetKey==='all'?'Todos los equipos':pmTargetLabel(pmTarget(targetKey))),wide:true,body:`${items.length?'<h3 class="pm-day-title">Mantenimientos por periodicidad</h3><div class="pm-day-plans">'+items.map(x=>`<div class="pm-day-plan"><div class="pm-day-plan-main"><strong>${esc(pmTargetLabel(x.target))}</strong><span>${esc(x.plan.codigo)} · ${esc(x.record?.plan.nombre||x.plan.nombre)}</span><small>${esc(pmFrequency(x.record?.plan||x.plan))}${x.record?' · Realizado: '+esc(pmDate(x.record.performed))+' · '+esc(x.record.operator):x.plan.responsible?' · '+esc(x.plan.responsible):''}</small></div>${pmPill(x.status)}<button type="button" class="btn ${x.record?'btn-ghost':'btn-lime'} btn-xs" data-pm="${x.record?'record':'complete'}" data-id="${esc(x.record?.id||x.plan.id)}" data-due="${esc(iso)}">${x.record?'Ver registro':'Registrar realización'}</button>${pmWorkButton(x.plan,x.due)}<button type="button" class="icon-btn sm" data-pm="plan-detail" data-id="${esc(x.plan.id)}" title="Ver plan" aria-label="Ver plan">${ico('eye')}</button></div>`).join('')+'</div>':''}${executions.length?'<h3 class="pm-day-title">Ejecuciones de otras fechas previstas</h3><div class="day-events">'+executions.map(r=>`<button type="button" class="day-event" data-pm="record" data-id="${esc(r.id)}"><span class="de-icon">${ico('check-circle')}</span><span class="de-main"><span class="de-t">${esc(r.plan.nombre)} · ${esc(r.target.codigo)}</span><span class="de-s">${esc(r.code)} · Prevista ${esc(pmDate(r.due))} · Real ${esc(pmDate(r.performed))}</span></span></button>`).join('')+'</div>':''}${ps.length?'<h3 class="pm-day-title">Partes de trabajo</h3><div class="day-events">'+ps.map(p=>`<button type="button" class="day-event" data-pm="open-part" data-id="${esc(p.id)}"><span class="de-icon">${ico('file')}</span><span class="de-main"><span class="de-t">${esc(p.descripcion)}</span><span class="de-s">${esc(p.codigo)} · ${esc(mqName(p.maquinaId))} · ${esc(p.estado)}</span></span></button>`).join('')+'</div>':''}${revs.length?'<h3 class="pm-day-title">Revisiones simples de la ficha</h3><div class="day-events">'+revs.map(m=>`<button type="button" class="day-event" data-edit-machine="${esc(m.id)}"><span class="de-icon">${ico('calendar')}</span><span class="de-main"><span class="de-t">${esc(m.nombre)}</span><span class="de-s">${esc(m.codigo)} · Próxima revisión simple; independiente de los planes periódicos.</span></span></button>`).join('')+'</div>':''}${!all?'<div class="pm-empty"><div class="pm-empty-icon">'+ico('calendar')+'</div><h2>Sin trabajos para este día y alcance</h2><p>Puedes crear un plan cuya primera fecha sea este día o registrar un parte.</p></div>':''}`,footer:`<button type="button" class="btn btn-ghost" data-close>Cerrar</button>${items.length?'<button type="button" class="btn btn-dark" data-pm="daily" data-date="'+esc(iso)+'">'+ico('calendar-check')+'Mantenimientos Hoy · hoja y partes</button>':''}<button type="button" class="btn btn-ghost" data-new-part data-part-date="${esc(iso)}" ${targetKey!=='all'&&pmTarget(targetKey)?.machineId?'data-part-machine="'+esc(pmTarget(targetKey).machineId)+'"':''}>${ico('plus')}Nuevo parte</button><button type="button" class="btn btn-lime" data-pm="plan" data-date="${esc(iso)}" ${targetKey!=='all'?'data-target="'+esc(targetKey)+'"':''}>${ico('calendar-check')}Plan periódico desde este día</button>`});
 }
 function scheduleModal(date=today()){pmPlanModal('',{date,targetKey:pmCalendarTarget()!=='all'?pmCalendarTarget():''});}
 
@@ -4991,7 +5347,19 @@ function pmRenderDashboard(){
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-pm]');if(!b||b.disabled)return;e.preventDefault();e.stopImmediatePropagation();const action=b.dataset.pm,id=b.dataset.id||'';
   try{
-    if(action==='tab'){if(['plans','agenda','records'].includes(b.dataset.pmTab))pmUI.tab=b.dataset.pmTab;renderScheduled();}
+    if(pmDailyReturn&&['report','plan','plan-detail','pause','overdue','machine','tab','clear','freq','csv'].includes(action))pmDailyReturn=null;
+    if(action==='daily')pmDailyModal({date:b.dataset.date||today()});
+    else if(action==='daily-nav'){const dir=b.dataset.dir;if(dir==='today')pmDailyCfg.date=today();else{const d=pmDailyNeighborDate(pmDailyCfg,Number(dir)<0?-1:1);if(!d){toast('Sin más días con plan','No hay más fechas en esa dirección con los filtros actuales.','info');return;}pmDailyCfg.date=d;}pmDailyRenderModal(true);}
+    else if(action==='daily-goto'){if(pmDateOK(b.dataset.date)){pmDailyCfg.date=b.dataset.date;pmDailyRenderModal(true);}}
+    else if(action==='daily-tab'){pmDailyCfg.tab=b.dataset.tab==='preview'?'preview':'work';pmDailyRenderModal(true);}
+    else if(action==='daily-show-all'){pmDailyCfg.pendingOnly=false;pmDailyRenderModal(true);}
+    else if(action==='daily-print')pmDailyPrintResult(pmDailyCompute(true));
+    else if(action==='daily-html'){const res=pmDailyCompute(true);if(res.data.items.length){ctDownload(new Blob([pmDailyDocument(res)],{type:'text/html;charset=utf-8'}),'GEMAO_mantenimientos_hoy_'+res.meta.iso+'.html');toast('Hoja descargada','Ábrela en cualquier navegador para consultarla o imprimirla sin conexión.','ok');}}
+    else if(action==='daily-work'){const plan=pmPlan(id);if(!plan)return;const due=b.dataset.due||'',part=pmOriginPart(id,due);pmDailyReturn={...pmDailyCfg};if(part&&pmFinished(part))pmCompleteModal(id,due,{partId:part.id});else if(part){closeDrawer();partModal(part.id);}else pmWorkOrder(id,due);}
+    else if(action==='daily-complete'){pmDailyReturn={...pmDailyCfg};pmCompleteModal(id,b.dataset.due||'');}
+    else if(action==='daily-record'){pmDailyReturn={...pmDailyCfg};pmRecordDetail(id);}
+    else if(action==='daily-part'){pmDailyReturn={...pmDailyCfg};closeModal();openDrawer(id);}
+    else if(action==='tab'){if(['plans','agenda','records'].includes(b.dataset.pmTab))pmUI.tab=b.dataset.pmTab;renderScheduled();}
     else if(action==='plan')pmPlanModal(id,{targetKey:b.dataset.target||'',date:b.dataset.date||''});
     else if(action==='plan-detail')pmPlanDetail(id);
     else if(action==='complete')pmCompleteModal(id,b.dataset.due||'');
@@ -5006,7 +5374,7 @@ document.addEventListener('click',e=>{
     else if(action==='from-part')pmFromPart(id);
     else if(action==='work-order')pmWorkOrder(id,b.dataset.due||'');
     else if(action==='open-part'){closeModal();openDrawer(id);}
-    else if(action==='day-sheet')pmPrintDaySheet(b.dataset.date||today());
+    else if(action==='day-sheet')pmDailyModal({date:b.dataset.date||today(),tab:'preview'});
     else if(action==='day')dayModal(b.dataset.date||today());
     else if(action==='freq'){pmUI.freq=b.dataset.freq||'all';renderScheduled();}
     else if(action==='clear'){Object.assign(pmUI,{target:'all',freq:'all',from:today().slice(0,7)+'-01',to:pmMonthEnd(today().slice(0,7)),query:'',status:'all',history:false});renderScheduled();}
@@ -5019,7 +5387,18 @@ document.addEventListener('change',e=>{
   if(e.target.id==='pmHistory'){pmUI.history=e.target.checked;renderScheduled();}
   if(e.target.id==='calTargetFilter'){ui.calTarget=e.target.value;renderCalendar();}
   if(e.target.id==='calFreqFilter'){ui.calFreq=e.target.value;renderCalendar();}
+  if(e.target.closest?.('#pmDailyModal')){
+    const t=e.target;
+    if(t.id==='pmDailyDate'){if(pmDateOK(t.value)){pmDailyCfg.date=t.value;pmDailyRenderModal(true);}else toast('Fecha no válida','Elige una fecha entre 1900 y 9999.','error');}
+    else if(t.id==='pmDailyFreq'){pmDailyCfg.freq=t.value||'all';pmDailyRenderModal(true);}
+    else if(t.id==='pmDailyTarget'){pmDailyCfg.targetKey=t.value||'all';pmDailyRenderModal(true);}
+    else if(t.id==='pmDailyOpFilter'){pmDailyCfg.operator=t.value||'all';if(!pmDailyCfg.operarioTouched)pmDailyCfg.operarioText='';pmDailyRenderModal(true);}
+    else if(t.id==='pmDailyPending'){pmDailyCfg.pendingOnly=t.checked;pmDailyRenderModal(true);}
+    else if(t.id==='pmDailyNotes'){pmDailyCfg.showNotes=t.checked;pmDailyRenderModal(true);}
+  }
 });
+let pmDailyInputTimer;
+document.addEventListener('input',e=>{const t=e.target;if(t.id!=='pmDailyOperario'||!t.closest?.('#pmDailyModal'))return;pmDailyCfg.operarioText=t.value;pmDailyCfg.operarioTouched=true;clearTimeout(pmDailyInputTimer);pmDailyInputTimer=setTimeout(()=>pmDailyRenderModal(false),140);});
 document.addEventListener('keydown',e=>{
   const b=e.target.closest?.('[data-pm="tab"]');if(b&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const list=$$('[data-pm="tab"]'),i=list.indexOf(b),next=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;pmUI.tab=list[next].dataset.pmTab;renderScheduled();list[next].focus();}
   if(e.key===' '&&e.target.matches?.('[data-cal-day]')){e.preventDefault();dayModal(e.target.dataset.calDay);}
