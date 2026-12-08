@@ -2,7 +2,7 @@
 
 Gestión de Mantenimiento por Ordenador (**GEMAO7**) en HTML, CSS y JavaScript nativos, con **sincronización bidireccional automática con Dropbox** entre PC, tablet y móvil Android.
 
-- **URL de producción:** `https://siadan7.github.io/GEMAO-v1.11.github.io/`
+- **URL de producción:** `https://xxxxx.github.io/GEMAO-v1.11.github.io/`
 - **Dropbox App Console:** registra esa Redirect URI exactamente. Si el navegador conserva la anterior, pulsa **«Usar URL actual»** en la configuración y guarda.
 - **Idiomas de interfaz:** Español · Català · English
 - **Autenticación:** OAuth 2.0 Authorization Code + PKCE (S256), **sin App Secret** en el código
@@ -64,11 +64,11 @@ Los datos de los usuarios **no** están en estos archivos: viven en `localStorag
 
 La aplicación ya trae configurada la **App Key pública** `z70yuvo0105k3cb` en `js/dropbox.js`. **Nunca añadas el App Secret al repositorio**: PKCE no lo necesita.
 
-En <https://www.dropbox.com/developers/apps>, abre la app y verifica:
+En https://www.dropbox.com/developers/apps, abre la app y verifica:
 
 1. **Settings → Redirect URIs** (exacta, con la `/` final y **sin** `index.html`):
    ```text
-   https://siadan7.github.io/GEMAO-v1.11.github.io/
+   https://xxxxxx.github.io/GEMAO-v1.11.github.io/
    ```
    > Si publicas en otro dominio o subcarpeta, añade también esa URL base exacta en Redirect URIs.
 2. **Permissions** (marca y pulsa **Submit** si cambias algo):
@@ -100,7 +100,7 @@ En <https://www.dropbox.com/developers/apps>, abre la app y verifica:
 
 ## 4. Publicación en GitHub Pages
 
-En el repositorio `https://github.com/siadan7/GEMAO-v1.11.github.io`, haz copia previa (o crea una rama) y sustituye estos **5 archivos**:
+En el repositorio `https://github.com/xxxxx/GEMAO-v1.11.github.io`, haz copia previa (o crea una rama) y sustituye estos **5 archivos**:
 
 1. `index.html`
 2. `sw.js`
@@ -211,4 +211,4 @@ Cuatro suites automatizadas en Chromium real (Playwright) sobre PC y emulación 
 3. **UI del TXT simplificada:** en local y nube, PC y Android, restauración TXT/JSON/CSV segura y desvinculación limpia.
 4. **Copia `.zip` de 89 MB:** escrita en **31 llamadas `write()`**, supera `zipfile.testzip()` de Python y todos los SHA-256; multiparte Android, aborto por parte ausente o byte corrupto sin tocar datos, restauración atómica byte a byte y compatibilidad DEFLATE + ZIP64.
 
-Los scripts están en [`../e2e_tests/`](../e2e_tests/).
+
