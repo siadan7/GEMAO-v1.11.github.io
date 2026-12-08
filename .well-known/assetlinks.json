@@ -1,1 +1,14 @@
-
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.gemao.launcher",
+      "sha256_cert_fingerprints": [
+        "16:77:85:4D:FB:C8:AC:C4:A4:EB:60:DF:3D:5A:3B:CE:D3:27:C0:EB:64:B5:39:A5:0E:27:CA:97:E7:32:F8:EB"
+      ]
+    }
+  }
+]
