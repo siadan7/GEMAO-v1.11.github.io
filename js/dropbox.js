@@ -4,7 +4,11 @@
    subida con control de revisión `rev`, descarga bajo demanda, papelera mediante move_v2 y reintentos). */
 (() => {
   'use strict';
-  const APP_KEY = 'z70yuvo0105k3cb';
+  const DEFAULT_APP_KEY = 'z70yuvo0105k3cb';
+  const CONFIG_KEY = 'gemao_dropbox_custom_app_key_v1';
+  const appKey = () => { try { return localStorage.getItem(CONFIG_KEY) || DEFAULT_APP_KEY; } catch (_) { return DEFAULT_APP_KEY; } };
+  const tokenKey = () => appKey() === DEFAULT_APP_KEY ? TOKEN_KEY : TOKEN_KEY + ':' + appKey();
+  const pendingKey = () => appKey() === DEFAULT_APP_KEY ? PENDING_KEY : PENDING_KEY + ':' + appKey();
   const DEFAULT_REDIRECT = 'https://siadan7.github.io/GEMAO-v1.11.github.io/';
   const TOKEN_KEY = 'gemao_dropbox_refresh_token_v1';
   const PENDING_KEY = 'gemao_dropbox_pkce_pending_v1';
@@ -55,10 +59,10 @@
     if (disc) disc.hidden = !getRefreshToken();
   }
   function saveRefreshToken(token) {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
+    if (token) localStorage.setItem(tokenKey(), token);
   }
   function getRefreshToken() {
-    try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; }
+    try { return localStorage.getItem(tokenKey()) || ''; } catch (_) { return ''; }
   }
   function invalidateCache() {
     baseCache = { at: 0, base: '', entries: [] };
@@ -66,21 +70,21 @@
 
   function savePendingOAuth(data) {
     try {
-      localStorage.setItem(PENDING_KEY, JSON.stringify(data));
-      // Respaldo también en sessionStorage por compatibilidad.
-      sessionStorage.setItem(LEGACY_VERIFIER_KEY, data.verifier);
-      sessionStorage.setItem(LEGACY_STATE_KEY, data.state);
+      localStorage.setItem(pendingKey(), JSON.stringify(data));
+      // El respaldo antiguo solo se usa para la App Key predeterminada.
+      if (appKey() === DEFAULT_APP_KEY) { sessionStorage.setItem(LEGACY_VERIFIER_KEY, data.verifier); sessionStorage.setItem(LEGACY_STATE_KEY, data.state); }
     } catch (_) { /* si el navegador bloquea el almacenamiento, connect() avisará */ }
   }
   function readPendingOAuth() {
     try {
-      const raw = localStorage.getItem(PENDING_KEY);
+      const raw = localStorage.getItem(pendingKey());
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.verifier && parsed.state && Date.now() - Number(parsed.at || 0) < OAUTH_TTL_MS) return parsed;
       }
     } catch (_) { /* ignorar JSON dañado */ }
     try {
+      if (appKey() !== DEFAULT_APP_KEY) return null;
       const verifier = sessionStorage.getItem(LEGACY_VERIFIER_KEY);
       const state = sessionStorage.getItem(LEGACY_STATE_KEY);
       if (verifier && state) return { verifier, state, redirectUri: redirectUri(), returnHash: '', at: Date.now() };
@@ -88,7 +92,7 @@
     return null;
   }
   function clearPendingOAuth() {
-    try { localStorage.removeItem(PENDING_KEY); } catch (_) {}
+    try { localStorage.removeItem(pendingKey()); } catch (_) {}
     try { sessionStorage.removeItem(LEGACY_VERIFIER_KEY); sessionStorage.removeItem(LEGACY_STATE_KEY); } catch (_) {}
   }
 
@@ -141,7 +145,7 @@
     if (!response.ok) {
       if (response.status === 400 || response.status === 401) {
         // Refresh token revocado o caducado: limpiar para permitir reconectar.
-        if (params.grant_type === 'refresh_token') localStorage.removeItem(TOKEN_KEY);
+        if (params.grant_type === 'refresh_token') localStorage.removeItem(tokenKey());
       }
       throw makeError(data.error_description || data.error || `Dropbox OAuth: HTTP ${response.status}`, response.status, data.error || '');
     }
@@ -155,7 +159,7 @@
     if (!force && accessToken && Date.now() < accessTokenExpires) return accessToken;
     const refresh = getRefreshToken();
     if (!refresh) throw makeError('Dropbox no está conectado. Pulsa «Conectar Dropbox».', 401, 'no_refresh_token');
-    return exchangeToken({ grant_type: 'refresh_token', refresh_token: refresh, client_id: APP_KEY });
+    return exchangeToken({ grant_type: 'refresh_token', refresh_token: refresh, client_id: appKey() });
   }
 
   async function handleOAuthReturn() {
@@ -175,7 +179,7 @@
     await exchangeToken({
       grant_type: 'authorization_code',
       code,
-      client_id: APP_KEY,
+      client_id: appKey(),
       redirect_uri: pending.redirectUri || redirectUri(),
       code_verifier: pending.verifier
     });
@@ -189,7 +193,7 @@
     const uri = redirectUri();
     savePendingOAuth({ verifier, state, redirectUri: uri, returnHash: location.hash || '', at: Date.now() });
     const params = new URLSearchParams({
-      client_id: APP_KEY,
+      client_id: appKey(),
       response_type: 'code',
       redirect_uri: uri,
       code_challenge: await challenge(verifier),
@@ -408,7 +412,7 @@
 
   async function disconnect() {
     const bearer = accessToken;
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(tokenKey());
     clearPendingOAuth();
     accessToken = ''; accessTokenExpires = 0; account = null;
     invalidateCache();
@@ -472,6 +476,15 @@
 
   window.GEMAODropbox = {
     connect,
+    get appKey() { return appKey(); },
+    get defaultAppKey() { return DEFAULT_APP_KEY; },
+    get redirectUrl() { return redirectUri(); },
+    setAppKey(value) {
+      if (getRefreshToken()) throw new Error('Desconecta Dropbox antes de cambiar la App Key.');
+      const key = String(value || '').trim() || DEFAULT_APP_KEY;
+      if (!/^[A-Za-z0-9_-]{3,100}$/.test(key)) throw new Error('Introduce una App Key válida, sin espacios.');
+      localStorage.setItem(CONFIG_KEY, key);
+    },
     token,
     api,
     currentAccount,

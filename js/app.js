@@ -1469,7 +1469,7 @@ async function saveDocuments(files, data) {
       const cloudRuta = await cloudAfterLocalDocSave(doc, file);
       if (cloudRuta) {
         if (!doc.ruta) doc.ruta = cloudRuta;
-        const stillQueued = await idbGet(CLOUD_OUTBOX_KEY).then((b) => Boolean(b?.uploads?.some((u) => u.docId === doc.id))).catch(() => false);
+        const stillQueued = await idbGet(cloudOutboxStorageKey()).then((b) => Boolean(b?.uploads?.some((u) => u.docId === doc.id))).catch(() => false);
         if (stillQueued) cloudQueued += 1; else cloudCopied += 1;
       }
     }
@@ -1985,7 +1985,7 @@ function syncChrome() {
   const heroCloud = document.getElementById('heroConnectCloudBtn');
   if (heroCloud) { heroCloud.hidden = cloudOn; heroCloud.className = ui.handle ? 'btn btn-ghost' : 'btn btn-lime'; }
   const cloudPanelHero = document.getElementById('cloudSyncBtn');
-  if (cloudPanelHero) { cloudPanelHero.hidden = !cloudOn; cloudPanelHero.disabled = false; }
+  if (cloudPanelHero) { cloudPanelHero.hidden = false; cloudPanelHero.disabled = false; }
   const button = document.getElementById('connectFileBtn');
   if (button) { button.hidden = cloudOn || (noFs && !txtLink); button.disabled = txtBusy; }
   const otherTxt = document.getElementById('chooseOtherTxtBtn');
@@ -6950,7 +6950,7 @@ async function zipAtomicSwap(newIds, oldIds, token) {
     }
     store.delete(TXT_LINK_KEY);
     store.delete(DOC_FOLDER_KEY);
-    if (typeof CLOUD_OUTBOX_KEY !== 'undefined') store.delete(CLOUD_OUTBOX_KEY);
+    if (typeof CLOUD_OUTBOX_KEY !== 'undefined') store.delete(cloudOutboxStorageKey());
     tx.oncomplete = () => resolve(true);
     tx.onerror = () => reject(tx.error || new Error('No se pudo completar el cambio atómico.'));
     tx.onabort = () => reject(tx.error || new Error('Cambio atómico abortado: se conservan todos los datos anteriores.'));
@@ -7591,16 +7591,19 @@ const cloudState = {
 };
 
 function cloudApi() { return window.GEMAODropbox || null; }
+function cloudKeySuffix() { const d=cloudApi(); return d && d.appKey !== d.defaultAppKey ? ':' + d.appKey : ''; }
+function cloudOutboxStorageKey() { return CLOUD_OUTBOX_KEY + cloudKeySuffix(); }
+function cloudMetaStorageKey() { return CLOUD_META_KEY + cloudKeySuffix(); }
 function cloudNoLocalFs() { return typeof window.showDirectoryPicker !== 'function'; }
 function cloudIsConnected() { return Boolean(window.__gemaoCloudReady && window.GEMAODropbox && window.GEMAODropbox.connected); }
 
 function cloudLoadMeta() {
-  try { return JSON.parse(localStorage.getItem(CLOUD_META_KEY) || 'null') || {}; }
+  try { return JSON.parse(localStorage.getItem(cloudMetaStorageKey()) || 'null') || {}; }
   catch (_) { return {}; }
 }
 function cloudSaveMeta(patch) {
   const next = { ...cloudLoadMeta(), ...patch };
-  try { localStorage.setItem(CLOUD_META_KEY, JSON.stringify(next)); } catch (_) {}
+  try { localStorage.setItem(cloudMetaStorageKey(), JSON.stringify(next)); } catch (_) {}
   return next;
 }
 function cloudTimeLabel(stamp) {
@@ -7754,14 +7757,14 @@ function cloudRenderDocsChrome() {
 
 /* ---------- cola de operaciones de documentos sin conexión (IndexedDB) ---------- */
 async function cloudReadOutbox() {
-  const box = await idbGet(CLOUD_OUTBOX_KEY).catch(() => null);
+  const box = await idbGet(cloudOutboxStorageKey()).catch(() => null);
   return {
     uploads: Array.isArray(box?.uploads) ? box.uploads : [],
     moves: Array.isArray(box?.moves) ? box.moves : []
   };
 }
 async function cloudWriteOutbox(box) {
-  await idbSet(CLOUD_OUTBOX_KEY, { uploads: box.uploads || [], moves: box.moves || [], updatedAt: now() });
+  await idbSet(cloudOutboxStorageKey(), { uploads: box.uploads || [], moves: box.moves || [], updatedAt: now() });
 }
 async function cloudOutboxCount() {
   const box = await cloudReadOutbox();
@@ -8751,6 +8754,24 @@ function cloudOpenDownloadAllModal() {
   };
 }
 
+function cloudDropboxKeyModal() {
+  const api = cloudApi();
+  if (!api) return;
+  if (cloudIsConnected()) { toast('Desconecta Dropbox primero','Sincroniza los cambios pendientes y desconecta antes de modificar la App Key.','info'); return; }
+  openModal(`<form class="modal md" id="cloudKeyForm"><div class="modal-head"><div class="mh-main"><h2>Configurar Dropbox</h2><p>La App Key es pública. No introduzcas el App Secret.</p></div><button type="button" class="icon-btn" data-close aria-label="Cerrar">${ico('x')}</button></div><div class="modal-body"><div class="field"><label for="cloudKeyInput">App Key de Dropbox</label><input class="input" id="cloudKeyInput" name="key" maxlength="100" value="${esc(api.appKey)}" required autocomplete="off"></div><p class="hint">Dirección de retorno de esta aplicación: <code>${esc(api.redirectUrl)}</code>. Regístrala exactamente en Dropbox App Console. Para usar otra URL web, abre GEMAO en esa URL y configura allí su App Key.</p><p class="hint">Cada App Key utiliza su propia sesión, revisión y cola. Cambiar de clave puede llevarte a otra carpeta de Dropbox. Haz una copia y sincroniza lo pendiente antes de cambiar.</p><p id="cloudKeyError" role="alert" style="color:var(--red)"></p></div><div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button type="button" class="btn btn-ghost" id="cloudKeyDefault">Usar clave original</button><button type="submit" class="btn btn-lime">Guardar y recargar</button></div></form>`);
+  $('#cloudKeyDefault').onclick = () => { $('#cloudKeyInput').value = api.defaultAppKey; };
+  $('#cloudKeyForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $('#cloudKeyError');
+    try {
+      if (cloudIsConnected() || cloudState.running || cloudState.reconcileRunning) throw new Error('Espera a terminar la sincronización y desconecta Dropbox antes de cambiar la clave.');
+      if (await cloudOutboxCount()) throw new Error('Hay documentos o movimientos pendientes en esta conexión. Vuelve a conectarla y sincroniza antes de cambiar.');
+      api.setAppKey($('#cloudKeyInput').value);
+      location.reload();
+    } catch (error) { err.textContent = error.message || 'No se pudo guardar la configuración.'; }
+  };
+}
+
 function cloudOpenPanelModal() {
   const connected = cloudIsConnected();
   const meta = cloudLoadMeta();
@@ -8777,9 +8798,11 @@ function cloudOpenPanelModal() {
     </div>
     <div class="modal-foot">
       ${connected ? '<button type="button" class="btn btn-ghost" id="cloudPanelDisconnect">Desconectar en este equipo</button>' : '<button type="button" class="btn btn-lime" id="cloudPanelConnect">Conectar Dropbox</button>'}
+      <button type="button" class="btn btn-ghost" id="cloudConfigKey">Configurar App Key</button>
       <button type="button" class="btn btn-dark" data-close>Cerrar</button>
     </div></div>`);
 
+  $('#cloudConfigKey').onclick = () => cloudDropboxKeyModal();
   const log = $('#cloudPanelLog');
   if (!connected) {
     $('#cloudPanelConnect').onclick = async () => {
