@@ -1,8 +1,8 @@
-# GEMAO · Edición Dropbox con Mantenimientos Hoy
+# GEMAO · Dropbox con Mantenimientos Hoy y App Key configurable
 
 Gestión de Mantenimiento por Ordenador (**GEMAO7**) en HTML, CSS y JavaScript nativos, con **sincronización bidireccional automática con Dropbox** entre PC, tablet y móvil Android.
 
-- **URL de producción:** `https://xxxxx.github.io/GEMAO-v1.11.github.io/`
+- **URL de producción:** `https://siadan7.github.io/GEMAO-v1.11.github.io/`
 - **Dropbox App Console:** registra esa Redirect URI exactamente. Si el navegador conserva la anterior, pulsa **«Usar URL actual»** en la configuración y guarda.
 - **Idiomas de interfaz:** Español · Català · English
 - **Autenticación:** OAuth 2.0 Authorization Code + PKCE (S256), **sin App Secret** en el código
@@ -10,6 +10,12 @@ Gestión de Mantenimiento por Ordenador (**GEMAO7**) en HTML, CSS y JavaScript n
 - **Documento detallado de puesta en marcha:** [`LEEME_SINCRONIZACION.txt`](./LEEME_SINCRONIZACION.txt)
 
 ---
+
+## Configurar Dropbox desde el navegador
+
+En **Base de datos TXT → Panel Dropbox → Configurar App Key** puedes indicar la App Key pública. Antes de cambiarla, sincroniza y desconecta; una cola pendiente bloquea el cambio. Se separan sesión, revisión y cola por clave. La URL de retorno se obtiene de la dirección HTTPS de la aplicación y debe registrarse exactamente en la consola de la App Key elegida. Para usar otra URL, publica y abre GEMAO en esa dirección. Nunca escribas el App Secret en la web.
+
+Instrucciones para publicar, probar el lanzador Android y conservar tus datos: **GUIA_GEMAO_ANDROID.txt**.
 
 ## Mantenimientos Hoy: hoja compacta y cierre guiado
 
@@ -45,7 +51,7 @@ Gestión de Mantenimiento por Ordenador (**GEMAO7**) en HTML, CSS y JavaScript n
 ```text
 GEMAO_actualizacion_dropbox/
 ├── index.html                 Interfaz y sprite de iconos SVG (92.650 B)
-├── sw.js                      Service worker · caché gemao-dropbox-sync-1.11.4-hoy
+├── sw.js                      Service worker · caché gemao-dropbox-sync-1.11.5-apk
 ├── css/
 │   └── styles.css             Estilos, modo oscuro, impresión y móvil (246.176 B)
 ├── js/
@@ -64,11 +70,11 @@ Los datos de los usuarios **no** están en estos archivos: viven en `localStorag
 
 La aplicación ya trae configurada la **App Key pública** `z70yuvo0105k3cb` en `js/dropbox.js`. **Nunca añadas el App Secret al repositorio**: PKCE no lo necesita.
 
-En dropbox.com/developers/apps, abre la app y verifica:
+En <https://www.dropbox.com/developers/apps>, abre la app y verifica:
 
 1. **Settings → Redirect URIs** (exacta, con la `/` final y **sin** `index.html`):
    ```text
-   https://xxxxxx.github.io/GEMAO-v1.11.github.io/
+   https://siadan7.github.io/GEMAO-v1.11.github.io/
    ```
    > Si publicas en otro dominio o subcarpeta, añade también esa URL base exacta en Redirect URIs.
 2. **Permissions** (marca y pulsa **Submit** si cambias algo):
@@ -100,7 +106,7 @@ En dropbox.com/developers/apps, abre la app y verifica:
 
 ## 4. Publicación en GitHub Pages
 
-En el repositorio `https://github.com/xxxxx/GEMAO-v1.11.github.io`, haz copia previa (o crea una rama) y sustituye estos **5 archivos**:
+En el repositorio `https://github.com/siadan7/GEMAO-v1.11.github.io`, haz copia previa (o crea una rama) y sustituye estos **5 archivos**:
 
 1. `index.html`
 2. `sw.js`
@@ -110,7 +116,7 @@ En el repositorio `https://github.com/xxxxx/GEMAO-v1.11.github.io`, haz copia pr
 
 **No hace falta tocar:** `js/inicio.js` (idéntico byte a byte al original) ni `AYUDA_GEMAO.html` (además, el centro de ayuda genera su propio HTML/TXT autónomo desde *Ayuda y funcionamiento*).
 
-Tras el commit en la rama publicada, GitHub Pages tarda **1–3 minutos**. En la primera visita recarga una vez (`Ctrl+F5` en PC; cerrar y reabrir la pestaña/PWA en Android) para activar `gemao-dropbox-sync-1.11.4-hoy`, que elimina cachés antiguas.
+Tras el commit en la rama publicada, GitHub Pages tarda **1–3 minutos**. En la primera visita recarga una vez (`Ctrl+F5` en PC; cerrar y reabrir la pestaña/PWA en Android) para activar `gemao-dropbox-sync-1.11.5-apk`, que elimina cachés antiguas.
 
 ---
 
@@ -211,4 +217,4 @@ Cuatro suites automatizadas en Chromium real (Playwright) sobre PC y emulación 
 3. **UI del TXT simplificada:** en local y nube, PC y Android, restauración TXT/JSON/CSV segura y desvinculación limpia.
 4. **Copia `.zip` de 89 MB:** escrita en **31 llamadas `write()`**, supera `zipfile.testzip()` de Python y todos los SHA-256; multiparte Android, aborto por parte ausente o byte corrupto sin tocar datos, restauración atómica byte a byte y compatibilidad DEFLATE + ZIP64.
 
-
+Los scripts están en [`../e2e_tests/`](../e2e_tests/).
