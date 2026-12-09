@@ -70,7 +70,7 @@ Los datos de los usuarios **no** están en estos archivos: viven en `localStorag
 
 La aplicación ya trae configurada la **App Key pública** `z70yuvo0105k3cb` en `js/dropbox.js`. **Nunca añadas el App Secret al repositorio**: PKCE no lo necesita.
 
-En <https://www.dropbox.com/developers/apps>, abre la app y verifica:
+En www.dropbox.com/developers/apps, abre la app y verifica:
 
 1. **Settings → Redirect URIs** (exacta, con la `/` final y **sin** `index.html`):
    ```text
