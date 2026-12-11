@@ -25,6 +25,7 @@
 
 
 
+<link rel="stylesheet" href="css/operario.css">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
@@ -794,9 +795,9 @@
 <input type="file" id="fileInput" accept=".txt,.json,.zip,text/plain,application/json,application/zip" multiple hidden>
 <noscript><div style="position:fixed;inset:0;z-index:999;background:#F3F1EA;display:grid;place-items:center;padding:24px;text-align:center"><div style="max-width:440px;background:#FFFDF8;border:1px solid #E3E0D5;border-radius:16px;padding:24px;font-family:system-ui,sans-serif;color:#15211B"><div style="font-size:20px;font-weight:800;letter-spacing:.12em;margin-bottom:8px">GEMAO<span style="color:#8EBB2E">.</span></div><h1 style="font-size:18px;margin:0 0 6px">Activa JavaScript para usar GEMAO</h1><p style="font-size:12px;line-height:1.6;color:#7A857D;margin:0 0 8px">Gestión de Mantenimiento por Ordenador</p><p style="font-size:13px;line-height:1.6;color:#637066;margin:0">Esta aplicación funciona íntegramente en tu navegador. No necesita servidor, pero sí JavaScript activado.</p></div></div></noscript>
 
-<!-- Dropbox: OAuth PKCE + sincronización de GEMAO_mantenimiento.txt y GEMAO_documentos. -->
-<script src="js/dropbox.js"></script>
-<!-- Motor antiguo inactivo retirado; se utiliza js/app.js. -->
-<script src="js/app.js"></script>
+<!-- Selección de vista antes de cargar Dropbox y el motor. -->
+<script src="js/operario_boot.js"></script>
+<!-- El motor se carga solo si esta vista no está abierta en otra pestaña. -->
+<script src="js/bloqueo_inicio.js"></script>
 </body>
 </html>

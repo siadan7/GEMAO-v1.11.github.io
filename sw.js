@@ -1,55 +1,31 @@
-/* GEMAO 1.11 · Caché del programa (red primero, respaldo sin conexión para Android y PC).
-   No guarda el TXT ni los adjuntos de Dropbox: los datos viven en localStorage/IndexedDB y en Dropbox. */
-const CACHE = 'gemao-dropbox-sync-1.11.5-apk';
-const CORE = ['./index.html', './js/inicio.js', './js/dropbox.js', './js/app.js', './css/styles.css', './AYUDA_GEMAO.html'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => Promise.all(CORE.map((url) => cache.add(url).catch(() => null))))
-      .then(() => self.skipWaiting())
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gemao-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-
-  const isNav = event.request.mode === 'navigate' || /\/(?:index\.html|AYUDA_GEMAO\.html)$/.test(url.pathname);
-  const isAsset = /\/(?:js\/[^/]+\.js|css\/[^/]+\.css)$/.test(url.pathname);
-  if (!isNav && !isAsset) return;
-
-  event.respondWith(
-    fetch(event.request).then((response) => {
-      if (response && response.ok) {
-        const copy = response.clone();
-        event.waitUntil(caches.open(CACHE).then((cache) => {
-          const isMainPage = /\/(?:index\.html)?$/.test(url.pathname);
-          if (isNav && isMainPage) return Promise.all([cache.put(event.request, copy), cache.put('./index.html', response.clone())]);
-          return cache.put(event.request, copy);
-        }));
+/* GEMAO única · laboratorio. Solo archivos del programa; no TXT ni Dropbox. */
+const CACHE = 'gemao-unica-programa-lab-v1';
+const CORE = ['./index.html', './js/inicio.js', './js/operario_boot.js', './js/bloqueo_inicio.js', './js/dropbox.js', './js/app.js', './js/operario.js', './js/vistas.js', './css/styles.css', './css/operario.css', './AYUDA_GEMAO.html'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting())));
+// No borrar cachés ajenas ni antiguas: pueden pertenecer a la aplicación actual.
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', event => {
+  const req = event.request, url = new URL(req.url), scope = new URL(self.registration.scope);
+  if (req.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
+  const relative = url.pathname.slice(scope.pathname.length);
+  const main = relative === '' || relative === 'index.html';
+  const help = relative === 'AYUDA_GEMAO.html';
+  const asset = /^(js\/[^/]+\.js|css\/[^/]+\.css)$/.test(relative);
+  if (!main && !help && !asset) return;
+  event.respondWith((async () => {
+    const c = await caches.open(CACHE);
+    try {
+      const response = await fetch(req);
+      if (response.ok) {
+        // Una sola entrada para el documento principal, con o sin parámetros OAuth.
+        // Nunca se almacenan las direcciones con code/state en la caché.
+        const key = main ? new URL('./index.html', scope).href : req;
+        await c.put(key, response.clone());
       }
       return response;
-    }).catch(async () => {
-      const cached = await caches.match(event.request, { ignoreSearch: isAsset });
-      if (cached) return cached;
-      if (isNav) {
-        if (/AYUDA_GEMAO\.html$/.test(url.pathname)) {
-          const help = await caches.match('./AYUDA_GEMAO.html');
-          if (help) return help;
-        }
-        const main = await caches.match('./index.html');
-        if (main) return main;
-      }
-      return Response.error();
-    })
-  );
+    } catch (_) {
+      const key = main ? new URL('./index.html', scope).href : req;
+      return (await c.match(key, {ignoreSearch: asset})) || Response.error();
+    }
+  })());
 });
