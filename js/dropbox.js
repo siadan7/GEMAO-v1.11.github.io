@@ -5,16 +5,16 @@
 (() => {
   'use strict';
   const DEFAULT_APP_KEY = 'z70yuvo0105k3cb';
-  const CONFIG_KEY = 'gemao_dropbox_custom_app_key_v1';
+  const CONFIG_KEY = window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_app_key_v1' : 'gemao_dropbox_custom_app_key_v1';
   const appKey = () => { try { return localStorage.getItem(CONFIG_KEY) || DEFAULT_APP_KEY; } catch (_) { return DEFAULT_APP_KEY; } };
   const tokenKey = () => appKey() === DEFAULT_APP_KEY ? TOKEN_KEY : TOKEN_KEY + ':' + appKey();
   const pendingKey = () => appKey() === DEFAULT_APP_KEY ? PENDING_KEY : PENDING_KEY + ':' + appKey();
   const DEFAULT_REDIRECT = 'https://siadan7.github.io/GEMAO-v1.11.github.io/';
-  const TOKEN_KEY = 'gemao_dropbox_refresh_token_v1';
-  const PENDING_KEY = 'gemao_dropbox_pkce_pending_v1';
+  const TOKEN_KEY = window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_refresh_token_v1' : 'gemao_dropbox_refresh_token_v1';
+  const PENDING_KEY = window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_pkce_pending_v1' : 'gemao_dropbox_pkce_pending_v1';
   // Claves antiguas (se leen como respaldo si había una conexión a mitad al actualizar).
-  const LEGACY_VERIFIER_KEY = 'gemao_dropbox_pkce_verifier';
-  const LEGACY_STATE_KEY = 'gemao_dropbox_oauth_state';
+  const LEGACY_VERIFIER_KEY = window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_pkce_verifier' : 'gemao_dropbox_pkce_verifier';
+  const LEGACY_STATE_KEY = window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_oauth_state' : 'gemao_dropbox_oauth_state';
   const SCOPES = ['account_info.read', 'files.metadata.read', 'files.metadata.write', 'files.content.read', 'files.content.write'];
   const OAUTH_TTL_MS = 15 * 60 * 1000;
 

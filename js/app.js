@@ -82,8 +82,8 @@ const MM = {
   'Averiada': { slug: 'averiada', color: '#C0604E', soft: '#FAECE8', border: '#F0D6CE', ink: '#A04A37' }
 };
 const MACHINE_TYPES = ['Compresor', 'Bomba', 'Cinta transportadora', 'Envasadora', 'Laminadora', 'Batidora', 'Horno', 'Etiquetadora', 'Robot industrial', 'Banyadora', 'Barquillero', 'Caldera', 'Climatización', 'Grupo electrógeno', 'Otra'];
-const KEY = 'gemaot_db_v1';
-const LEGACY = ['oficio_mantenimiento_v3', 'oficio_mantenimiento_txt_v1', 'oficio_mantenimiento_txt_v2'];
+const KEY = window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_db_v1' : 'gemaot_db_v1';
+const LEGACY = window.GEMAO_OPERATOR_MODE ? [] : ['oficio_mantenimiento_v3', 'oficio_mantenimiento_txt_v1', 'oficio_mantenimiento_txt_v2'];
 
 const CHECKLIST = [
   { id: 'loto', label: 'Bloqueo y etiquetado (LOTO) aplicado' },
@@ -1331,7 +1331,7 @@ let idbPromise = null;
 function openFileDB() {
   if (idbPromise) return idbPromise;
   idbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open('oficio_files_v1', 1);
+    const req = indexedDB.open(window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_files_v1' : 'oficio_files_v1', 1);
     req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('files')) req.result.createObjectStore('files'); };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -1654,6 +1654,7 @@ const nextSpare = () => cgNext('RP-',state.spares);
 const qrLink = (id) => `${(state.perfil.urlBase || location.href.split('#')[0]).replace(/#.*$/, '')}#maquina=${encodeURIComponent(id)}`;
 
 function saveLocal() {
+  if (!window.__gemaoBloqueoActivo) { console.warn('Guardado bloqueado: esta pestaña ya no tiene la sesión activa.'); return false; }
   state.savedAt = now(); lastLocal = state.savedAt;
   let ok = true;
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -2527,7 +2528,7 @@ function switchView(v, scroll = true) {
   $$('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
   const c = document.getElementById('crumbLabel'); if (c) c.textContent = map[v];
   document.title = 'GEMAO · ' + map[v];
-  try { history.replaceState(null, '', '#' + v); } catch (e) {}
+  try { history.replaceState(null, '', window.GEMAO_OPERATOR_MODE ? '#operario' : '#' + v); } catch (e) {}
   if (v === 'cold') renderCold(); else ctReleaseThumbs();
   if (v === 'water') renderWater();
   if (v === 'scheduled') renderScheduled();
@@ -7212,7 +7213,7 @@ function setupPWA() {
       short_name: 'GEMAO',
       description: 'Gestión completa de mantenimiento industrial con base de datos TXT y documentación por máquina.',
       lang: currentLang || 'es',
-      start_url: location.pathname + '?source=pwa',
+      start_url: location.pathname + '?source=pwa' + (window.GEMAO_OPERATOR_MODE ? '#operario' : ''),
       scope: './',
       display: 'standalone',
       orientation: 'any',
@@ -7567,8 +7568,8 @@ function axBoot(){if(axReady)return;axReady=true;const main=document.querySelect
      a la vez, no se sobrescribe nada; se guarda copia en Backup/ y se elige versión.
    · Sin conexión: los cambios quedan en este dispositivo y se suben al volver la red.
    ========================================================== */
-const CLOUD_META_KEY = 'gemao_dropbox_sync_v1';
-const CLOUD_OUTBOX_KEY = '__gemao_dropbox_outbox_v1__';
+const CLOUD_META_KEY = window.GEMAO_OPERATOR_MODE ? 'gemao_unica_operario_dropbox_sync_v1' : 'gemao_dropbox_sync_v1';
+const CLOUD_OUTBOX_KEY = window.GEMAO_OPERATOR_MODE ? '__gemao_unica_operario_dropbox_outbox_v1__' : '__gemao_dropbox_outbox_v1__';
 const cloudState = {
   status: 'off', // off | checking | syncing | pending | idle | conflict | error
   message: '',
@@ -8201,6 +8202,7 @@ function cloudKickoff(delay = 500) {
 }
 
 async function cloudSyncNow(opts = {}) {
+  if (!window.__gemaoBloqueoActivo) return false;
   const manual = Boolean(opts.manual);
   if (!cloudIsConnected()) {
     if (manual) {
