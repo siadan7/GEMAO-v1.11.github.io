@@ -1984,3 +1984,10 @@ html[data-theme="dark"] .pmd-mhead{background:#3d3a1d;border-bottom-color:#5c562
   .pmd-foot-info{flex-basis:100%}
 }
 @media print{.pmd-modal,#pe03Measure{display:none!important}}
+
+/* Laboratorio: en pantallas bajas el menú completo, incluida la ficha TXT, se desplaza. */
+@media (max-width: 1024px) and (max-height: 550px) {
+  .sidebar { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .sidebar .brand, .sidebar .side-foot { flex: 0 0 auto; }
+  .sidebar .side-scroll { flex: 0 0 auto; min-height: auto; overflow: visible; }
+}
