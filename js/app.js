@@ -1998,6 +1998,8 @@ function syncChrome() {
   set('userName', state.perfil.operario || 'Configura tu perfil'); set('userRole', state.perfil.puesto || 'Mantenimiento industrial');
   set('brandPlant', state.perfil.planta || t('footer.tagline'));
   syncColdBadge();
+  // Contadores del menú lateral que antes solo se actualizaban al abrir su vista.
+  set('navSuppliersCount', state.suppliers.length); set('navPurchasesCount', puDB().receipts.length); set('navWaterCount', String(waDB().points.filter((p) => p.activo !== false).length));
   set('navPartsCount', state.parts.length); set('navMachinesCount', state.machines.length); set('navSparesCount', state.spares.length); set('navDocsCount', (state.documents || []).length); set('navOperatorsCount', (state.operators || []).length + (state.perfil.operario ? 1 : 0));
   set('dbProfileSummary', state.perfil.operario ? `${state.perfil.operario}${state.perfil.planta ? ' · ' + state.perfil.planta : ''}` : 'Configura tu nombre, la planta y el modo oscuro.');
   set('dbSpareSummary', `${state.spares.length} referencias · ${lowStock().length} bajo mínimo`);
