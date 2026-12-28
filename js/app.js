@@ -1997,7 +1997,7 @@ function syncChrome() {
   set('dbHeroFileName', file); set('dbPreviewFileName', file); set('syncText', ui.saveState === 'saving' ? t('top.saving') : ui.saveState === 'error' ? t('top.saveError') : ui.handle ? t('top.connected') : t('top.savedLocal'));
   set('userName', state.perfil.operario || 'Configura tu perfil'); set('userRole', state.perfil.puesto || 'Mantenimiento industrial');
   set('brandPlant', state.perfil.planta || t('footer.tagline'));
-  syncColdBadge();
+  syncColdBadge(); 
   // Contadores del menú lateral que antes solo se actualizaban al abrir su vista.
   set('navSuppliersCount', state.suppliers.length); set('navPurchasesCount', puDB().receipts.length); set('navWaterCount', String(waDB().points.filter((p) => p.activo !== false).length));
   set('navPartsCount', state.parts.length); set('navMachinesCount', state.machines.length); set('navSparesCount', state.spares.length); set('navDocsCount', (state.documents || []).length); set('navOperatorsCount', (state.operators || []).length + (state.perfil.operario ? 1 : 0));
@@ -2163,6 +2163,12 @@ function renderParts() {
 }
 
 /* ---------- render: maquinaria ---------- */
+function filterByMachine(id) {
+  closeModal(); closeDrawer();
+  ui.year = 'Todos'; ui.operator = 'Todos'; ui.unsigned = false; ui.opPartsFilter = '';
+  ui.machine = id; ui.status = 'Todos'; ui.type = 'Todos'; ui.query = '';
+  switchView('parts');
+}
 function filterByOperator(id) {
   const op = id === '__principal' ? { nombre: state.perfil.operario || 'Operario principal' } : getOperator(id);
   const count = operatorParts(id).length;
